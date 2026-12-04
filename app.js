@@ -10655,3 +10655,94 @@ document.addEventListener('click', function(e) {
     }
 });
 console.log("🔥 ESCUDO DE BORRADO CARGADO.");
+
+// ==========================================================================
+// 🚀 SOBRESCRITURA DEFINITIVA (IGNORA LAS 20 VERSIONES ANTERIORES)
+// ==========================================================================
+window.renderUsersManagementTable = function() {
+    var tbody = document.getElementById('users-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    appState.users.forEach(function(u) {
+        var tr = document.createElement('tr');
+        
+        // Creamos las celdas (td) de forma segura
+        var td1 = document.createElement('td');
+        td1.innerHTML = '<strong>' + u.username + '</strong>';
+        tr.appendChild(td1);
+        
+        var td2 = document.createElement('td');
+        td2.textContent = u.name;
+        tr.appendChild(td2);
+        
+        var td3 = document.createElement('td');
+        var roleLabel = 'Cajero';
+        var roleClass = 'cashier';
+        if (u.role === 'admin') { roleLabel = 'Admin'; roleClass = 'admin'; }
+        else if (u.role === 'mesero' || u.role === 'waiter') { roleLabel = 'Mesero'; roleClass = 'mesero'; }
+        td3.innerHTML = '<span class="role-pill ' + roleClass + '">' + roleLabel + '</span>';
+        tr.appendChild(td3);
+        
+        var td4 = document.createElement('td');
+        var pinInput = document.createElement('input');
+        pinInput.type = 'text';
+        pinInput.value = u.pin;
+        pinInput.style.cssText = 'width:80px; text-align:center; padding:6px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff;';
+        pinInput.addEventListener('change', function() { updateUserPin(u.id, this.value); });
+        td4.appendChild(pinInput);
+        tr.appendChild(td4);
+        
+        var td5 = document.createElement('td');
+        td5.style.cssText = 'display:flex; gap:6px;';
+        
+        var btnEdit = document.createElement('button');
+        btnEdit.className = 'btn btn-secondary btn-icon';
+        btnEdit.style.cssText = 'width:30px; height:30px;';
+        btnEdit.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        btnEdit.addEventListener('click', function() { editUserName(u.id); });
+        td5.appendChild(btnEdit);
+        
+        var btnPin = document.createElement('button');
+        btnPin.className = 'btn btn-warning btn-icon';
+        btnPin.style.cssText = 'width:30px; height:30px;';
+        btnPin.innerHTML = '<i class="fa-solid fa-key"></i>';
+        btnPin.addEventListener('click', function() { changeUserPin(u.id); });
+        td5.appendChild(btnPin);
+        
+        // 🔥 EL BOTÓN DE BORRAR (Directo con onclick global)
+        if (u.id !== 'u_admin') {
+            var btnDel = document.createElement('button');
+            btnDel.className = 'btn btn-danger btn-icon';
+            btnDel.style.cssText = 'width:30px; height:30px;';
+            btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
+            
+            // Usamos setAttribute para que los parches no lo bloqueen
+            btnDel.setAttribute('onclick', 'window.borrarUsuarioDefinitivo("' + u.id + '", "' + u.name + '")');
+            
+            td5.appendChild(btnDel);
+        }
+        
+        tr.appendChild(td5);
+        tbody.appendChild(tr);
+    });
+};
+
+// 🎯 FUNCIÓN GLOBAL DE BORRADO
+window.borrarUsuarioDefinitivo = function(id, nombre) {
+    if (!confirm('¿Estás seguro de eliminar a "' + nombre + '"?')) return;
+    
+    appState.users = appState.users.filter(function(user) { 
+        return user.id !== id; 
+    });
+    
+    saveData().then(function() {
+        window.renderUsersManagementTable();
+        alert('✅ ' + nombre + ' eliminado.');
+    }).catch(function(e) {
+        alert('❌ Error al guardar en la nube.');
+        window.renderUsersManagementTable();
+    });
+};
+
+console.log("🔥 SOBRESCRITURA DEFINITIVA DE LA TABLA DE USUARIOS CARGADA.");
