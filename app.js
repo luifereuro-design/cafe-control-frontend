@@ -10615,3 +10615,57 @@ setTimeout(function() {
 }, 2000);
 
 console.log("🔥 SOBRESCRITURA FINAL: Tabla de usuarios con borrado directo lista.");
+
+
+
+// ==========================================================================
+// 🔥 ESCUDO DE EVENTOS DEFINITIVO: BORRADO DE USUARIOS
+// ==========================================================================
+document.addEventListener('click', function(e) {
+    // Buscamos si el clic fue en un botón con la clase "btn-danger" (basura)
+    var btn = e.target.closest('.btn-danger');
+    
+    // Verificamos que sea el botón de la tabla de usuarios
+    if (btn && btn.closest('#users-table-body')) {
+        // Prevenimos el comportamiento por defecto
+        e.preventDefault();
+        e.stopPropagation();
+
+        // Encontramos la fila y extraemos el nombre
+        var row = btn.closest('tr');
+        var nombreUsuario = row.querySelector('td:nth-child(2)').textContent.trim();
+        var username = row.querySelector('td:nth-child(1)').textContent.trim();
+
+        // Confirmar y borrar
+        if (confirm('¿Estás seguro de eliminar a "' + nombreUsuario + '"?')) {
+            
+            // Buscamos el usuario en el estado global
+            var userToDelete = appState.users.find(function(u) {
+                return u.name === nombreUsuario || u.username === username;
+            });
+
+            if (userToDelete) {
+                // Filtramos (borramos)
+                appState.users = appState.users.filter(function(u) {
+                    return u.id !== userToDelete.id;
+                });
+
+                // Guardamos en la nube y refrescamos
+                saveData().then(function() {
+                    if (typeof renderUsersManagementTable === 'function') {
+                        renderUsersManagementTable();
+                    }
+                    alert('✅ Usuario eliminado correctamente.');
+                }).catch(function(e) {
+                    alert('❌ Error al guardar en la nube.');
+                    if (typeof renderUsersManagementTable === 'function') {
+                        renderUsersManagementTable();
+                    }
+                });
+            } else {
+                alert('No se encontró el usuario.');
+            }
+        }
+    }
+});
+console.log("🔥 ESCUDO DE BORRADO CARGADO.");
