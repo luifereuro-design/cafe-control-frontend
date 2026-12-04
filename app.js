@@ -514,50 +514,46 @@ function renderCategoryPills() {
 // POS - PRODUCTOS
 // ==========================================================================
 function renderPOSProducts() {
-  // ✅ Ocultar productos que sean del grupo "Ingredientes" o "Insumos"
-var esIng = p.esIngrediente === true;
-if (!esIng) {
-  for (var g = 0; g < appState.groups.length; g++) {
-    if (appState.groups[g].id === p.groupId) {
-      var n = appState.groups[g].name.toLowerCase();
-      if (n.indexOf('ingrediente') !== -1 || n.indexOf('insumo') !== -1) {
-        esIng = true;
-      }
-      break;
-    }
-  }
-}
-if (esIng) return; // Lo salta, no lo muestra
   var grid = document.getElementById('pos-products-grid');
   var searchEl = document.getElementById('pos-search');
   if (!grid) return;
+  
   var search = searchEl ? searchEl.value.toLowerCase().trim() : '';
- var filtered = [];
-appState.products.forEach(function(p) {
-  // ✅ FILTRO: Si es ingrediente o está en el grupo Ingredientes, lo saltamos
-  var esIng = p.esIngrediente === true;
-  if (!esIng) {
-    for(var g=0; g<appState.groups.length; g++){
-       if(appState.groups[g].id === p.groupId && (appState.groups[g].name.toLowerCase().indexOf('ingrediente') !== -1 || appState.groups[g].name.toLowerCase().indexOf('insumo') !== -1)){
-          esIng = true; break;
-       }
+  var filtered = [];
+  
+  appState.products.forEach(function(p) {
+    // 1. FILTRO: Si es ingrediente o está en el grupo Ingredientes, lo saltamos
+    var esIng = p.esIngrediente === true;
+    if (!esIng) {
+      for (var g = 0; g < appState.groups.length; g++) {
+        if (appState.groups[g].id === p.groupId) {
+          var n = appState.groups[g].name.toLowerCase();
+          if (n.indexOf('ingrediente') !== -1 || n.indexOf('insumo') !== -1) {
+            esIng = true;
+          }
+          break;
+        }
+      }
     }
-  }
-  if (esIng) return; // Lo salta, no lo dibuja en el POS
+    if (esIng) return; // Lo salta, no lo dibuja en el POS
 
-  var matchesGroup = currentCategoryFilter === 'ALL' || p.groupId === currentCategoryFilter;
-  var matchesSearch = p.name.toLowerCase().indexOf(search) !== -1 || p.code.toLowerCase().indexOf(search) !== -1;
-  if (matchesGroup && matchesSearch && p.status !== 'Inactivo') filtered.push(p);
-});
+    // 2. FILTRO: Por categoría y búsqueda
+    var matchesGroup = currentCategoryFilter === 'ALL' || p.groupId === currentCategoryFilter;
+    var matchesSearch = p.name.toLowerCase().indexOf(search) !== -1 || p.code.toLowerCase().indexOf(search) !== -1;
+    
+    if (matchesGroup && matchesSearch && p.status !== 'Inactivo') {
+      filtered.push(p);
+    }
+  });
+  
   if (filtered.length === 0) {
     grid.innerHTML = '<div class="empty-cart" style="grid-column: 1/-1;"><i class="fa-solid fa-mug-saucer"></i><p>No hay articulos.</p></div>';
     return;
   }
   
-  // ✅ NUEVO: Obtener info de la tasa
   var infoTasa = getTasaCambio();
-  
   var html = '';
+  
   filtered.forEach(function(p) {
     var isOut = p.stock <= 0 || p.status === 'Agotado';
     var isLow = p.stock > 0 && p.stock <= 5;
@@ -571,7 +567,6 @@ appState.products.forEach(function(p) {
     html += '<div class="product-info"><h4>' + p.name + '</h4><p>' + (p.desc || '') + '</p></div>';
     html += '<div class="product-footer">';
     
-    // ✅ NUEVO: Mostrar precio en USD si el modo está activo
     if (infoTasa.activo && infoTasa.tasa > 0) {
       var precioUSD = p.price / infoTasa.tasa;
       html += '<div style="display:flex; flex-direction:column;">';
@@ -585,9 +580,8 @@ appState.products.forEach(function(p) {
     html += '<button class="product-add-btn" ' + (isOut ? 'disabled' : '') + '><i class="fa-solid fa-plus"></i></button>';
     html += '</div></div>';
   });
+  
   grid.innerHTML = html;
- 
- 
 }
 // ==========================================================================
 // CARRITO
@@ -2492,10 +2486,9 @@ function renderUsersManagementTable() {
     // 3. Rol
     var td3 = document.createElement('td');
     var roleLabel = 'Cajero';
-    var roleClass = 'cashier';
-    if (u.role === 'admin') { roleLabel = 'Admin'; roleClass = 'admin'; }
-    else if (u.role === 'mesero' || u.role === 'waiter') { roleLabel = 'Mesero'; roleClass = 'mesero'; }
-    td3.innerHTML = '<span class="role-pill ' + roleClass + '">' + roleLabel + '</span>';
+    if (u.role === 'admin') roleLabel = 'Admin';
+    else if (u.role === 'mesero') roleLabel = 'Mesero';
+    td3.innerHTML = '<span class="role-pill">' + roleLabel + '</span>';
     tr.appendChild(td3);
     
     // 4. PIN
@@ -2528,22 +2521,14 @@ function renderUsersManagementTable() {
     btnPin.addEventListener('click', function() { changeUserPin(u.id); });
     td5.appendChild(btnPin);
     
-    // Botón de Borrar (Directo con confirmación nativa)
+    // 🔥 BOTÓN ELIMINAR (DIRECTO - SIN FUNCIONES EXTERNAS)
     if (u.id !== 'u_admin') {
       var btnDel = document.createElement('button');
       btnDel.className = 'btn btn-danger btn-icon';
       btnDel.style.cssText = 'width:30px; height:30px;';
       btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
       
-      btnDel.addEventListener('click', function() { 
-        if (confirm('¿Estás seguro de eliminar a ' + u.name + '?')) {
-          appState.users = appState.users.filter(function(user) { return user.id !== u.id; });
-          saveData().then(function() {
-            renderUsersManagementTable();
-            alert('✅ Usuario eliminado.');
-          });
-        }
-      });
+      btnDel.setAttribute('onclick', 'window.borrarUsuario("' + u.id + '", "' + u.name + '")');
       
       td5.appendChild(btnDel);
     }
@@ -2552,8 +2537,9 @@ function renderUsersManagementTable() {
     tbody.appendChild(tr);
   });
 }
-// 🎯 Función global que hace el borrado (a prueba de parches)
-window.borrarUser = function(id, nombre) {
+
+// 🎯 FUNCIÓN DE BORRADO GLOBAL (A PRUEBA DE PARQUES)
+window.borrarUsuario = function(id, nombre) {
     if (!confirm('¿Estás seguro de eliminar a "' + nombre + '"?')) return;
     
     // Borrar del array
