@@ -2543,21 +2543,33 @@ function renderUsersManagementTable() {
 }
 
 function deleteUser(userId) {
-  // Protección: No se puede borrar al admin principal ni a uno mismo
-  if (userId === 'u_admin') { alert('No puedes eliminar al administrador principal.'); return; }
-  if (currentUser && currentUser.id === userId) { alert('No puedes eliminarte a ti mismo mientras estás en sesión.'); return; }
-  
-  var user = null;
-  for (var i = 0; i < appState.users.length; i++) {
-    if (appState.users[i].id === userId) { user = appState.users[i]; break; }
+  // 1. Verificamos que el usuario actual sea el administrador
+  if (!currentUser || currentUser.role !== 'admin') {
+      alert('⚠️ Solo el administrador puede eliminar usuarios.');
+      return;
   }
+
+  // 2. Protección para no borrar al admin principal
+  if (userId === 'u_admin') { 
+      alert('No puedes eliminar al administrador principal.'); 
+      return; 
+  }
+
+  // 3. Buscar el usuario
+  var user = appState.users.find(function(u) { return u.id === userId; });
   if (!user) return;
-  
+
+  // 4. Confirmación y borrado
   if (confirm('¿Estás seguro de eliminar a "' + user.name + '"?')) {
     appState.users = appState.users.filter(function(u) { return u.id !== userId; });
-    saveData();
-    renderUsersManagementTable();
-    alert('✅ Usuario eliminado correctamente.');
+    
+    // Guardamos en la nube
+    saveData().then(function() {
+        renderUsersManagementTable(); // Refrescamos la tabla
+        alert('✅ Usuario eliminado correctamente.');
+    }).catch(function(err) {
+        alert('❌ Error al eliminar: ' + err.message);
+    });
   }
 }
 
