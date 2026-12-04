@@ -126,22 +126,23 @@ if (!EQUIPMENT_ID) {
 
 // 2. Quitamos las declaraciones duplicadas usando 'window.' para que no choquen con otros archivos
 window.API_KEY = localStorage.getItem('CAFE_CONTROL_API_KEY') || 'mi-clave-secreta-123'; 
-window.API_URL = `https://cafe-control-backend.onrender.com/api/data?workspace=${EQUIPMENT_ID}`;
+window.API_URL = `https://cafe-control-backend.onrender.com/api/data?workspace=${window.EQUIPMENT_ID}`;
+
 // ==========================================================================
 // --- FIN CONFIGURACIÓN MULTI-TENANT ---
 // Avisar a los demás módulos que los datos ya están listos
 
 async function loadData() {
     console.log("⏳ Cargando datos desde Render...");
-    // Avisar a los parches que los datos ya están listos
    
     try {
-        const response = await fetch(API_URL, {
-  method: 'GET',
-  headers: {
-    'x-api-key': API_KEY
-  }
-});
+        // Usamos window.API_URL y window.API_KEY para que no haya conflictos
+        const response = await fetch(window.API_URL, {
+            method: 'GET',
+            headers: {
+                'x-api-key': window.API_KEY
+            }
+        });
         if (!response.ok) throw new Error('Error en la red');
         
         const dataFromCloud = await response.json();
@@ -162,7 +163,7 @@ async function loadData() {
                 repartidores: [],
                 modificadores: []
             };
-            await saveData(); // Guardamos esta estructura inicial en Supabase
+            await saveData(); 
             console.log('✅ Base de datos en la nube estaba vacía. Admin creado.');
         }
         
@@ -176,16 +177,14 @@ async function loadData() {
 
     } catch (error) {
         console.error("❌ Error cargando datos de la nube:", error);
-        // Fallback: Si no hay internet, la app arranca vacía para no romperse
         appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [] };
-      
-      
-      }
-          // Refrescar el login con los usuarios de la nube
+    }
+    
+    // Refrescar el login con los usuarios de la nube
     if (typeof renderLoginUserSelect === 'function') {
         renderLoginUserSelect();
     }
-      window.dispatchEvent(new Event('datosListos'));
+    window.dispatchEvent(new Event('datosListos'));
 }
 
 // ==========================================================================
@@ -216,19 +215,17 @@ function limpiarSesion() {
     localStorage.removeItem('CAFE_CONTROL_SESSION');
   } catch (e) {}
 }
+
 async function saveData() {
     try {
-        // 1. (Opcional) Traer datos de la nube para no perder lo que hizo la otra PC
-        const getRes = await fetch(API_URL);
+        // 1. Traer datos de la nube para fusión segura
+        const getRes = await fetch(window.API_URL);
         if (getRes.ok) {
             const latestData = await getRes.json();
-            
             if (latestData && latestData.users) {
-                // FUSIÓN SEGURA: Si la nube tiene usuarios que nosotros no tenemos, los agregamos
                 const cloudUsers = latestData.users;
                 const localUsers = appState.users || [];
                 
-                // Recorremos los de la nube y si no están en local, los agregamos
                 cloudUsers.forEach(function(cloudUser) {
                     const existe = localUsers.find(function(localUser) {
                         return localUser.id === cloudUser.id;
@@ -237,12 +234,12 @@ async function saveData() {
                         localUsers.push(cloudUser);
                     }
                 });
-                appState.users = localUsers; // Actualizamos la lista local con la fusión
+                appState.users = localUsers; 
             }
         }
 
-        // 2. Guardar SIEMPRE el estado actual (con María incluida) en la nube
-        const response = await fetch(API_URL, {
+        // 2. Guardar SIEMPRE el estado actual en la nube
+        const response = await fetch(window.API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(appState)
