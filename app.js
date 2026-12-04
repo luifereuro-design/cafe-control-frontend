@@ -2557,11 +2557,6 @@ window.borrarUsuario = function(id, nombre) {
     });
 };
       
-      td5.appendChild(btnDel);
-    
-    
-    tr.appendChild(td5);
-    tbody.appendChild(tr);
 // NOTA: La función deleteUser() ha sido eliminada porque estaba siendo
 // bloqueada por los parches. El borrado ahora es directo desde el botón.
 
