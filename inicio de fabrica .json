@@ -1,0 +1,189 @@
+{
+  "version": "2.5",
+  "fechaExportacion": "2026-10-31T01:58:18.059Z",
+  "db": {
+    "users": [
+      {
+        "id": "u_admin",
+        "username": "admin",
+        "name": "Administrador Principal",
+        "pin": "1234",
+        "role": "admin"
+      },
+      {
+        "id": "u_caja1",
+        "username": "cajero1",
+        "name": "Cajero 1 - Turno Manana",
+        "pin": "1111",
+        "role": "cashier"
+      },
+      {
+        "id": "u_caja2",
+        "username": "cajero2",
+        "name": "Cajero 2 - Turno Tarde",
+        "pin": "2222",
+        "role": "cashier"
+      },
+      {
+        "id": "u_caja3",
+        "username": "cajero3",
+        "name": "Cajero 3 - Turno Noche",
+        "pin": "3333",
+        "role": "cashier"
+      }
+    ],
+    "groups": [],
+    "products": [],
+    "salesHistory": [],
+    "modificadores": [
+      {
+        "id": "mod_tamano",
+        "nombre": "Tamaño",
+        "icono": "🔧",
+        "tipo": "unico",
+        "opciones": [
+          {
+            "nombre": "Chico",
+            "precio": 0
+          },
+          {
+            "nombre": "Mediano",
+            "precio": 10
+          },
+          {
+            "nombre": "Grande",
+            "precio": 20
+          }
+        ],
+        "activo": true,
+        "aplicaA": "todos",
+        "productos": [],
+        "grupos": []
+      },
+      {
+        "id": "mod_leche",
+        "nombre": "Tipo de Leche",
+        "icono": "🥛",
+        "tipo": "unico",
+        "opciones": [
+          {
+            "nombre": "Entera",
+            "precio": 0
+          },
+          {
+            "nombre": "Deslactosada",
+            "precio": 0
+          },
+          {
+            "nombre": "Avena",
+            "precio": 12
+          },
+          {
+            "nombre": "Almendra",
+            "precio": 12
+          }
+        ],
+        "activo": true,
+        "aplicaA": "todos",
+        "productos": [],
+        "grupos": []
+      },
+      {
+        "id": "mod_azucar",
+        "nombre": "Azúcar",
+        "icono": "🍬",
+        "tipo": "unico",
+        "opciones": [
+          {
+            "nombre": "Sin Azúcar",
+            "precio": 0
+          },
+          {
+            "nombre": "Normal",
+            "precio": 0
+          },
+          {
+            "nombre": "Stevia",
+            "precio": 0
+          }
+        ],
+        "activo": true,
+        "aplicaA": "todos",
+        "productos": [],
+        "grupos": []
+      },
+      {
+        "id": "mod_extras",
+        "nombre": "Extras",
+        "icono": "✨",
+        "tipo": "multiple",
+        "opciones": [
+          {
+            "nombre": "Shot Espresso",
+            "precio": 15
+          },
+          {
+            "nombre": "Caramelo",
+            "precio": 8
+          },
+          {
+            "nombre": "Crema",
+            "precio": 10
+          }
+        ],
+        "activo": true,
+        "aplicaA": "todos",
+        "productos": [],
+        "grupos": []
+      },
+      {
+        "id": "mod_sin_ingredientes",
+        "nombre": "Sin ingredientes",
+        "icono": "🚫",
+        "tipo": "multiple",
+        "opciones": [
+          {
+            "nombre": "Sin sal",
+            "precio": 0
+          },
+          {
+            "nombre": "Sin pimienta",
+            "precio": 0
+          },
+          {
+            "nombre": "Sin ajo",
+            "precio": 0
+          },
+          {
+            "nombre": "Sin cebolla",
+            "precio": 0
+          }
+        ],
+        "activo": true,
+        "aplicaA": "todos",
+        "productos": [],
+        "grupos": []
+      }
+    ],
+    "mesas": [],
+    "turnos": [],
+    "repartidores": [],
+    "compras": [],
+    "proveedores": [],
+    "meseros": []
+  },
+  "config": {
+    "empresa": {
+      "nombre": "Restaurante"
+    },
+    "programa": {
+      "tipoNegocio": "restaurante"
+    }
+  },
+  "licencia": {
+    "equipmentID": "EQ-7A94-810A",
+    "fechaActivacion": "2026-10-29T05:34:20.744Z",
+    "fechaExpiracion": "2026-11-13T05:34:56.534Z"
+  },
+  "tipoNegocio": "restaurante"
+}

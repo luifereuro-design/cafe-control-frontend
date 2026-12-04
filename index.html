@@ -1,0 +1,2108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Café Control - Sistema POS y Base de Datos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+
+               
+    
+    <header class="main-header">
+      <div class="brand">
+        <div class="brand-logo">
+          <i class="fa-solid fa-mug-hot"></i>
+        </div>
+        <div class="brand-info">
+          <h1>Café Control <span>v2.5</span></h1>
+          <p>Sistema POS & Control de Accesos</p>
+        </div>
+      </div>
+      <nav class="nav-tabs" id="main-nav-tabs">
+        <button class="nav-btn active" data-tab="pos">
+          <i class="fa-solid fa-cash-register"></i>
+          <span>Punto de Venta</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="database">
+          <i class="fa-solid fa-database"></i>
+          <span>Base de Datos</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="compras">
+          <i class="fa-solid fa-cart-shopping"></i>
+          <span>Compras</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="inventory">
+          <i class="fa-solid fa-boxes-stacked"></i>
+          <span>Inventario</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="sales">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Ventas & Reportes</span>
+        </button>
+        <button class="nav-btn" data-tab="caja">
+          <i class="fa-solid fa-cash-register"></i>
+          <span>Caja</span>
+        </button>
+           <button class="nav-btn" data-tab="mesas" id="nav-mesas" style="display:none;">
+          <i class="fa-solid fa-chair"></i>
+          <span>Mesas</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="meseros">
+          <i class="fa-solid fa-user-tie"></i>
+          <span>Meseros</span>
+        </button>
+        <button class="nav-btn admin-only" data-tab="domicilios">
+  <i class="fa-solid fa-motorcycle"></i>
+  <span>Domicilios</span>
+</button>
+        <button class="nav-btn admin-only" data-tab="settings">
+          <i class="fa-solid fa-gear"></i>
+          <span>Configuración</span>
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="user-badge" id="current-user-badge">
+          <i class="fa-solid fa-user-shield"></i>
+          <span id="user-display-name">Administrador</span>
+          <small id="user-display-role" class="role-pill admin">ADMIN</small>
+        </div>
+        <button id="btn-switch-user" class="btn btn-secondary btn-icon" title="Cambiar de Usuario / Cerrar Sesión">
+          <i class="fa-solid fa-right-from-bracket"></i>
+        </button>
+        <div class="clock-badge">
+         <i class="fa-regular fa-clock"></i>
+          <span id="live-clock">00:00:00</span>
+        </div>
+        <button id="btn-db-backup" class="btn btn-secondary btn-icon admin-only" title="Copia de Seguridad" onclick="openModal('modal-db-backup')">
+        </button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      
+      <!-- TAB 1: PUNTO DE VENTA (POS) -->
+      <section id="tab-pos" class="tab-pane active">
+        <div class="pos-layout">
+          <div class="pos-catalog">
+            <div class="catalog-header">
+              <div class="barcode-scan-box">
+                <i class="fa-solid fa-barcode"></i>
+                <input type="text" id="barcode-input" placeholder="Escanea o escribe el código de barras y presiona ENTER..." autocomplete="off">
+                <button id="btn-scan-clear" title="Limpiar">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="pos-search" placeholder="Buscar por nombre o código de producto...">
+              </div>
+              <div class="category-pills" id="pos-category-filters"></div>
+            </div>
+            <div class="products-grid" id="pos-products-grid"></div>
+          </div>
+
+          <aside class="pos-sidebar">
+            <div class="ticket-card">
+              <div class="ticket-header">
+                <h2><i class="fa-solid fa-receipt"></i> Ticket de Venta</h2>
+                <span class="ticket-id" id="ticket-number">#ORD-1001</span>
+              </div>
+              <div class="order-type-selector">
+  <label class="radio-option" onclick="irAPestanaMesas()">
+    <input type="radio" name="order-type" value="Mesa" checked>
+    <span class="radio-custom"><i class="fa-solid fa-chair"></i> En Mesa</span>
+  </label>
+  <label class="radio-option" onclick="activarModoDomicilio()">
+    <input type="radio" name="order-type" value="Domicilio">
+    <span class="radio-custom"><i class="fa-solid fa-motorcycle"></i> Domicilio</span>
+  </label>
+</div>
+
+<!-- CAMPO REPARTIDOR (oculto por defecto) -->
+<div id="row-repartidor" style="display:none; margin-top:10px; padding:12px; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.3); border-radius:10px;">
+  <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+    <i class="fa-solid fa-motorcycle" style="color:#3b82f6;"></i>
+    <select id="repartidor-select" style="flex:1; padding:8px 10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; font-size:0.9rem;">
+      <option value="">Seleccionar repartidor...</option>
+    </select>
+  </div>
+  
+  <div style="display:flex; align-items:center; gap:10px;">
+    <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:#fff; font-size:0.85rem;">
+      <input type="checkbox" id="cobrar-domicilio" checked style="width:16px; height:16px; accent-color:#10b981; cursor:pointer;">
+      Cobrar domicilio
+    </label>
+    <div style="display:flex; align-items:center; gap:6px; flex:1;">
+      <span style="color:#9ca3af; font-size:0.85rem;">BsF</span>
+      <input type="number" id="precio-domicilio" value="0" min="0" step="0.01" 
+        style="flex:1; padding:6px 10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff; font-size:0.9rem; text-align:right;">
+    </div>
+  </div>
+</div>
+              <div class="customer-input" style="display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px;">
+    <div style="display: flex; gap: 5px; align-items: center;">
+        <input type="text" id="customer-name" placeholder="Nombre del cliente" style="flex: 1; padding: 6px; font-size: 0.85rem; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; color: #fff;">
+        <button type="button" class="btn btn-secondary" onclick="abrirModalClientes()" title="Ver Clientes" style="padding: 6px 8px; font-size: 0.8rem;">
+            <i class="fa-solid fa-address-book"></i>
+        </button>
+    </div>
+    
+    <div style="display: flex; gap: 10px; font-size: 0.75rem; align-items: center;">
+        <label style="display: flex; align-items: center; gap: 3px; cursor: pointer;">
+            <input type="checkbox" id="check-telefono" onchange="toggleCampoCliente('telefono')" style="width: 14px; height: 14px;">
+            <span>Teléfono</span>
+        </label>
+        <label style="display: flex; align-items: center; gap: 3px; cursor: pointer;">
+            <input type="checkbox" id="check-direccion" onchange="toggleCampoCliente('direccion')" style="width: 14px; height: 14px;">
+            <span>Dirección</span>
+        </label>
+    </div>
+    
+    <input type="text" id="customer-phone" placeholder="Teléfono" style="display: none; padding: 5px; font-size: 0.8rem; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; color: #fff;">
+    <input type="text" id="customer-address" placeholder="Dirección" style="display: none; padding: 5px; font-size: 0.8rem; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.15); border-radius: 4px; color: #fff;">
+</div>
+              <div class="ticket-items" id="ticket-items-list">
+                <div class="empty-cart">
+                  <i class="fa-solid fa-basket-shopping"></i>
+                  <p>El ticket está vacío</p>
+                  <small>Haz clic en un producto para agregarlo al pedido</small>
+                </div>
+              </div>
+              <div class="ticket-summary">
+                <div class="summary-row">
+                  <span>Subtotal:</span>
+                  <strong id="summary-subtotal">BsF 0.00</strong>
+                </div>
+                <div class="summary-row">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="apply-tax" checked>
+                    <span>IVA (16%):</span>
+                  </label>
+                  <strong id="summary-tax">BsF 0.00</strong>
+                </div>
+                <div class="summary-row" id="row-service" style="display:none;">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" id="apply-service">
+                    <span>Servicio (10%):</span>
+                  </label>
+                  <strong id="summary-service">BsF 0.00</strong>
+                </div>
+                <div class="summary-row discount-row">
+                  <span>Descuento (BsF):</span>
+                  <input type="number" id="summary-discount" min="0" step="1" value="0">
+                </div>
+                <div class="summary-row total-row">
+                  <span>TOTAL A PAGAR:</span>
+                  <strong id="summary-total">BsF 0.00</strong>
+                </div>
+              </div>
+              <div class="ticket-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <button id="btn-clear-ticket" class="btn btn-danger">
+                  <i class="fa-solid fa-trash-can"></i> Limpiar
+                </button>
+                <button id="btn-send-kitchen" class="btn btn-warning" style="display:none;">
+                  <i class="fa-solid fa-fire"></i> Cocina
+                </button>
+                <button id="btn-checkout" class="btn btn-success" style="grid-column:1/-1;" disabled>
+                  <i class="fa-solid fa-money-bill-wave"></i> Cobrar Ticket
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB: GESTION DE MESAS -->
+            <!-- TAB: REPORTES DE MESEROS -->
+                   <!-- TAB: DOMICILIOS Y REPARTIDORES -->
+      <section id="tab-domicilios" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-motorcycle"></i> Domicilios y Repartidores</h2>
+              <p>Administra los repartidores y consulta el historial de domicilios.</p>
+            </div>
+          </div>
+
+          <!-- REPARTIDORES -->
+          <div class="section-block" style="margin-bottom:30px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+              <h3 style="color:#f59e0b; font-size:1.1rem; margin:0;"><i class="fa-solid fa-users"></i> Repartidores</h3>
+              <button class="btn btn-success" onclick="abrirFormRepartidor()"><i class="fa-solid fa-plus"></i> Nuevo Repartidor</button>
+            </div>
+            <div id="repartidores-lista-panel"></div>
+          </div>
+
+          <!-- HISTORIAL DE DOMICILIOS -->
+          <div class="section-block">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+              <h3 style="color:#3b82f6; font-size:1.1rem; margin:0;"><i class="fa-solid fa-clock-rotate-left"></i> Historial de Domicilios</h3>
+              <div style="display:flex; gap:10px;">
+                <button class="mesero-filtro-btn active" data-rango="hoy" onclick="cambiarFiltroDomicilios('hoy', this)">
+                  <i class="fa-solid fa-calendar-day"></i> Hoy
+                </button>
+                <button class="mesero-filtro-btn" data-rango="semana" onclick="cambiarFiltroDomicilios('semana', this)">
+                  <i class="fa-solid fa-calendar-week"></i> Semana
+                </button>
+                <button class="mesero-filtro-btn" data-rango="mes" onclick="cambiarFiltroDomicilios('mes', this)">
+                  <i class="fa-solid fa-calendar"></i> Mes
+                </button>
+              </div>
+            </div>
+            <div id="domicilios-historial"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-meseros" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-user-tie"></i> Reportes de Meseros</h2>
+              <p>Ventas, servicio generado e historial por mesero.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary" onclick="exportarReporteMeseros()"><i class="fa-solid fa-file-export"></i> Exportar</button>
+              <button class="btn btn-info" onclick="renderMeserosPanel()"><i class="fa-solid fa-sync"></i> Actualizar</button>
+            </div>
+          </div>
+
+          <!-- FILTROS DE FECHA -->
+          <div class="meseros-filtros">
+            <button class="mesero-filtro-btn active" data-rango="hoy" onclick="cambiarFiltroMeseros('hoy', this)">
+              <i class="fa-solid fa-calendar-day"></i> Hoy
+            </button>
+            <button class="mesero-filtro-btn" data-rango="semana" onclick="cambiarFiltroMeseros('semana', this)">
+              <i class="fa-solid fa-calendar-week"></i> Esta Semana
+            </button>
+            <button class="mesero-filtro-btn" data-rango="mes" onclick="cambiarFiltroMeseros('mes', this)">
+              <i class="fa-solid fa-calendar"></i> Este Mes
+            </button>
+            <button class="mesero-filtro-btn" data-rango="personalizado" onclick="cambiarFiltroMeseros('personalizado', this)">
+              <i class="fa-solid fa-calendar-range"></i> Personalizado
+            </button>
+          </div>
+
+          <!-- RANGO PERSONALIZADO (oculto por defecto) -->
+          <div id="meseros-rango-personalizado" style="display:none; margin-bottom:20px; padding:15px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:10px;">
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+              <div>
+                <label style="font-size:0.8rem; color:#9ca3af; display:block; margin-bottom:4px;">Desde:</label>
+                <input type="date" id="meseros-fecha-desde" style="padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+              </div>
+              <div>
+                <label style="font-size:0.8rem; color:#9ca3af; display:block; margin-bottom:4px;">Hasta:</label>
+                <input type="date" id="meseros-fecha-hasta" style="padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+              </div>
+              <button class="btn btn-primary" onclick="aplicarRangoPersonalizadoMeseros()">
+                <i class="fa-solid fa-search"></i> Aplicar
+              </button>
+            </div>
+          </div>
+
+          <!-- RESUMEN GENERAL -->
+          <div class="meseros-resumen" id="meseros-resumen"></div>
+
+          <!-- LISTA DE MESEROS -->
+          <div class="meseros-lista" id="meseros-lista"></div>
+
+        </div>
+      </section>
+
+      <section id="tab-mesas" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-chair"></i> Gestion de Mesas</h2>
+              <p>Administra las mesas del local y sus pedidos activos.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary" onclick="abrirModalAgregarMesas()"><i class="fa-solid fa-plus"></i> Agregar Mesas</button>
+              <button class="btn btn-info" onclick="actualizarVistaMesas()"><i class="fa-solid fa-sync"></i> Actualizar</button>
+            </div>
+          </div>
+          <div class="stats-grid" style="margin-bottom:20px;">
+            <div class="stat-card stat-success"><div class="stat-icon"><i class="fa-solid fa-chair"></i></div><div class="stat-info"><h3>Mesas Libres</h3><p class="stat-number" id="mesas-libres">0</p></div></div>
+            <div class="stat-card" style="border-left-color:#ef4444;"><div class="stat-icon" style="background:#ef4444;"><i class="fa-solid fa-users"></i></div><div class="stat-info"><h3>Mesas Ocupadas</h3><p class="stat-number" id="mesas-ocupadas">0</p></div></div>
+            <div class="stat-card stat-warning"><div class="stat-icon"><i class="fa-solid fa-dollar-sign"></i></div><div class="stat-info"><h3>Por Cobrar</h3><p class="stat-number" id="mesas-por-pagar">BsF 0.00</p></div></div>
+            <div class="stat-card stat-info"><div class="stat-icon"><i class="fa-solid fa-clock"></i></div><div class="stat-info"><h3>Tiempo Promedio</h3><p class="stat-number" id="mesas-tiempo">0 min</p></div></div>
+          </div>
+          <div style="display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;">
+            <button class="cat-pill active" onclick="filtrarMesas('todas', this)"><i class="fa-solid fa-border-all"></i> Todas</button>
+            <button class="cat-pill" onclick="filtrarMesas('libre', this)">Libres</button>
+            <button class="cat-pill" onclick="filtrarMesas('ocupada', this)">Ocupadas</button>
+            <button class="cat-pill" onclick="filtrarMesas('por_pagar', this)">Por Pagar</button>
+          </div>
+          <div id="mesas-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(180px, 1fr)); gap:15px;"></div>
+          <div id="mesas-vacio" style="text-align:center; padding:60px 20px; color:#9ca3af; display:none;">
+            <div style="font-size:80px; margin-bottom:20px;">🪑</div>
+            <h3 style="color:#fff; margin-bottom:10px;">No hay mesas configuradas</h3>
+            <p style="margin-bottom:20px;">Agrega las mesas de tu local para empezar a tomar pedidos.</p>
+            <button class="btn btn-primary" onclick="abrirModalAgregarMesas()"><i class="fa-solid fa-plus"></i> Agregar Mesas</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: BASE DE DATOS Y MENÚ (CRUD) -->
+      <section id="tab-database" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2>Gestor de Base de Datos y Menú <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+              <p>Modifica artículos, agrega nuevos grupos, cambia precios, costos e inventario.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-manage-users" class="btn btn-info">
+                <i class="fa-solid fa-users-gear"></i> Gestionar Usuarios
+              </button>
+              <button id="btn-import-inventory" class="btn btn-success">
+                <i class="fa-solid fa-file-import"></i> Importar Inventario
+              </button>
+              <button id="btn-add-group" class="btn btn-secondary">
+                <i class="fa-solid fa-folder-plus"></i> Nuevo Grupo
+              </button>
+              <button id="btn-add-product" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Nuevo Artículo
+              </button>
+            </div>
+          </div>
+
+          <div class="card groups-management-card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-layer-group"></i> Grupos de Productos (Categorías)</h3>
+              <small>Haz clic en un grupo para filtrar el listado o edítalo directamente</small>
+            </div>
+            <div class="groups-grid" id="db-groups-grid"></div>
+          </div>
+
+          <div class="card products-management-card">
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-list-check"></i> Catálogo Completo de Artículos</h3>
+              <div class="filter-controls">
+                <select id="db-filter-group" class="select-input">
+                  <option value="ALL">Todos los grupos</option>
+                </select>
+                <input type="text" id="db-search-input" placeholder="Buscar por nombre..." class="search-input-sm">
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Artículo</th>
+                    <th>Grupo</th>
+                    <th>Precio</th>
+                    <th>Costo</th>
+                    <th>Stock</th>
+                    <th>Estado</th>
+                    <th>Modificadores</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="db-products-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: COMPRAS -->
+      <section id="tab-compras" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-cart-shopping"></i> Compras a Proveedores <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+              <p>Registra las compras en dólares, calcula el costo en bolívares y actualiza tu inventario automáticamente.</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-nueva-compra" class="btn btn-primary">
+                <i class="fa-solid fa-plus"></i> Nueva Compra
+              </button>
+              <button id="btn-exportar-compras" class="btn btn-secondary" onclick="imprimirReporteCompras()">
+    <i class="fa-solid fa-print"></i> Imprimir Reporte
+</button>
+            </div>
+          </div>
+
+          <div class="stats-grid" style="margin-bottom:20px;">
+            <div class="stat-card stat-info">
+              <div class="stat-icon"><i class="fa-solid fa-calendar-day"></i></div>
+              <div class="stat-info">
+                <h3>Compras Hoy</h3>
+                <p class="stat-number" id="compras-stat-hoy">BsF 0.00</p>
+              </div>
+            </div>
+            <div class="stat-card stat-warning">
+              <div class="stat-icon"><i class="fa-solid fa-calendar-week"></i></div>
+              <div class="stat-info">
+                <h3>Este Mes</h3>
+                <p class="stat-number" id="compras-stat-mes">BsF 0.00</p>
+              </div>
+            </div>
+            <div class="stat-card stat-success">
+              <div class="stat-icon"><i class="fa-solid fa-chart-line"></i></div>
+              <div class="stat-info">
+                <h3>Total Histórico</h3>
+                <p class="stat-number" id="compras-stat-total">BsF 0.00</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background:#8b5cf6;"><i class="fa-solid fa-receipt"></i></div>
+              <div class="stat-info">
+                <h3>Nº Compras</h3>
+                <p class="stat-number" id="compras-stat-cantidad">0</p>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+            <input type="text" id="compras-search" placeholder="Buscar por proveedor o factura..." class="search-input-sm" style="flex:1; min-width:200px;">
+            <input type="date" id="compras-filtro-desde" class="select-input" style="width:auto;">
+            <input type="date" id="compras-filtro-hasta" class="select-input" style="width:auto;">
+            <button id="btn-compras-limpiar-filtros" class="btn btn-secondary">
+              <i class="fa-solid fa-times"></i> Limpiar
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-history"></i> Historial de Compras</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Proveedor</th>
+                    <th>RIF</th>
+                    <th>Nº Factura</th>
+                    <th>Tasa</th>
+                    <th>Items</th>
+                    <th>Total BsF</th>
+                    <th>Usuario</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="compras-tabla-body">
+                  <tr><td colspan="9" style="text-align:center; padding:20px; color:#9ca3af;">Sin compras registradas</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INVENTARIO -->
+      <section id="tab-inventory" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2>Control de Inventario y Stock <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+                        <!-- BUSCADOR DE INVENTARIO -->
+          <div style="margin-bottom: 15px; display: flex; gap: 10px;">
+            <div class="search-box" style="flex: 1; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px 15px; display: flex; align-items: center; gap: 10px;">
+              <i class="fa-solid fa-magnifying-glass" style="color: #9ca3af;"></i>
+              <input type="text" id="inventory-search-input" placeholder="Buscar por nombre, código o grupo..." style="width: 100%; background: transparent; border: none; color: #fff; outline: none; font-size: 0.95rem;">
+            </div>
+          </div>
+              <p>Revisa niveles de existencias y reabastece productos de forma rápida.</p>
+            </div>
+                      <div class="section-header">
+            <div>
+              <h2>Control de Inventario y Stock <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+              <p>Revisa niveles de existencias y reabastece productos de forma rápida.</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button class="btn btn-primary" id="btn-imprimir-inventario">
+                <i class="fa-solid fa-print"></i> Imprimir Reporte
+              </button>
+              <div class="stats-pills">
+                <div class="stat-badge danger">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  <span id="stat-low-stock">0 por agotarse</span>
+                </div>
+                <div class="stat-badge success">
+                  <i class="fa-solid fa-boxes-packing"></i>
+                  <span id="stat-total-stock">0 artículos en stock</span>
+                </div>
+              </div>
+            </div>
+          </div>
+            <div class="stats-pills">
+              <div class="stat-badge danger">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span id="stat-low-stock">0 por agotarse</span>
+              </div>
+              <div class="stat-badge success">
+                <i class="fa-solid fa-boxes-packing"></i>
+                <span id="stat-total-stock">0 artículos en stock</span>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Artículo</th>
+                    <th>Grupo</th>
+                    <th>Precio</th>
+                    <th>Stock Actual</th>
+                    <th>Estado de Alerta</th>
+                    <th>Reabastecer Rápido</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VENTAS Y REPORTES -->
+      <section id="tab-sales" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2>Reportes de Ventas e Historial <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+              <p>Resumen de operaciones procesadas en el sistema.</p>
+            </div>
+            <button id="btn-reporte-meseros" class="btn btn-success" onclick="abrirReporteMeseros()" style="margin-right:10px;">
+              <i class="fa-solid fa-chart-bar"></i> Reporte de Meseros
+            </button>
+            <div style="display:flex; gap:8px; align-items:center; margin-right:10px; background:rgba(0,0,0,0.2); padding:5px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1);">
+  <span style="color:#9ca3af; font-size:0.85rem;"><i class="fa-solid fa-calendar"></i> Reporte de:</span>
+  <select id="reporte-ventas-filtro" class="select-input" style="padding:8px; font-size:0.85rem; background:#1f2937; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+    <option value="hoy">Hoy</option>
+    <option value="semana">Esta Semana</option>
+    <option value="mes" selected>Este Mes</option>
+    <option value="todo">Todo el Historial</option>
+  </select>
+</div>
+                       <div style="display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.2); padding:5px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.1); margin-right:10px;">
+                <span style="color:#9ca3af; font-size:0.85rem;"><i class="fa-solid fa-calendar-day"></i> Fecha:</span>
+                <input type="date" id="fecha-reporte-diario" class="select-input" style="padding:8px; background:#1f2937; color:#fff; border:none; border-radius:6px; cursor:pointer;">
+            </div> <button id="btn-exportar-ventas" class="btn btn-success" style="margin-right:10px;">
+    <i class="fa-solid fa-file-excel"></i> Descargar Reporte
+</button>
+            <button id="btn-clear-sales-history" class="btn btn-outline-danger admin-only">
+              <i class="fa-solid fa-broom"></i> Borrar Historial de Ventas
+            </button>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-icon gold"><i class="fa-solid fa-sack-dollar"></i></div>
+              <div class="metric-info">
+                <span>Ingreso Total Ventas</span>
+                <h3 id="metric-total-sales">BsF 0.00</h3>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon blue"><i class="fa-solid fa-receipt"></i></div>
+              <div class="metric-info">
+                <span>Tickets Procesados</span>
+                <h3 id="metric-orders-count">0</h3>
+              </div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-icon green"><i class="fa-solid fa-chart-pie"></i></div>
+              <div class="metric-info">
+                <span>Ticket Promedio</span>
+                <h3 id="metric-avg-ticket">BsF 0.00</h3>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3><i class="fa-solid fa-history"></i> Historial de Tickets</h3>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Folio Ticket</th>
+                    <th>Fecha / Hora</th>
+                    <th>Atendió (Cajero)</th>
+                    <th>Cliente / Tipo</th>
+                    <th>Ítems</th>
+                    <th>Método Pago</th>
+                    <th>Total</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-history-table"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: CONFIGURACIÓN -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2>Configuración del Sistema <span class="badge-role-required">Acceso Restringido: Administrador</span></h2>
+              <p>Personaliza los datos de tu empresa y gestiona la licencia del programa.</p>
+            </div>
+          </div>
+
+          <div class="settings-tabs">
+            <button class="settings-tab-btn active" data-settings="empresa"><i class="fa-solid fa-building"></i> Datos de Empresa</button>
+            <button class="settings-tab-btn" data-settings="programa"><i class="fa-solid fa-tag"></i> Nombre del Programa</button>
+            <button class="settings-tab-btn" data-settings="licencia"><i class="fa-solid fa-key"></i> Licencia</button>
+            <button class="settings-tab-btn" data-settings="meseros" id="settings-tab-meseros"><i class="fa-solid fa-user-tie"></i> Meseros</button>
+            <button class="settings-tab-btn" data-settings="turnos"><i class="fa-solid fa-clock"></i> Turnos</button>
+            <button class="settings-tab-btn" data-settings="modificadores"><i class="fa-solid fa-sliders"></i> Modificadores</button>
+          </div>
+
+          <!-- PANEL: EMPRESA -->
+          <div class="settings-pane active" id="settings-empresa">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-building"></i> Información de la Empresa</h3>
+                <small>Estos datos aparecerán en el encabezado de las facturas</small>
+              </div>
+              <form id="form-empresa" class="form-grid">
+                <div class="form-group full-width">
+                  <label for="empresa-nombre">Nombre de la Empresa *</label>
+                  <input type="text" id="empresa-nombre" required placeholder="Ej: Café Central S.A." maxlength="80">
+                </div>
+                <div class="form-group full-width">
+                  <label>Logo de la Empresa (.JPG, .PNG, .BMP)</label>
+                  <div class="logo-upload-area" id="logo-upload-area">
+                    <input type="file" id="empresa-logo-input" accept=".jpg,.jpeg,.png,.bmp" style="display:none;">
+                    <div class="logo-preview-container">
+                      <img id="empresa-logo-preview" src="" alt="Logo" style="display:none;">
+                      <div id="logo-placeholder" class="logo-placeholder">
+                        <i class="fa-solid fa-image"></i>
+                        <p>Haz clic para subir tu logo</p>
+                        <small>Formatos: JPG, PNG, BMP (Máx. 2MB)</small>
+                      </div>
+                    </div>
+                    <div class="logo-actions">
+                      <button type="button" class="btn btn-primary" onclick="document.getElementById('empresa-logo-input').click()">
+                        <i class="fa-solid fa-upload"></i> Seleccionar Imagen
+                      </button>
+                      <button type="button" class="btn btn-danger" id="btn-remove-logo" style="display:none;">
+                        <i class="fa-solid fa-trash"></i> Eliminar Logo
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="empresa-nit">NIT / RFC *</label>
+                  <input type="text" id="empresa-nit" required placeholder="Ej: 123456789-0" maxlength="30">
+                </div>
+                <div class="form-group">
+                  <label for="empresa-telefono">Teléfono *</label>
+                  <input type="text" id="empresa-telefono" required placeholder="Ej: 555-1234" maxlength="30">
+                </div>
+                <div class="form-group">
+                  <label for="tasa-cambio-dia">💵 Tasa del Día (BsF por $)</label>
+                  <input type="number" id="tasa-cambio-dia" min="0" step="0.01" placeholder="Ej: 36.50">
+                  <small style="color: var(--text-muted); margin-top:4px; display:block;">Tasa oficial del día (BCV u otra).</small>
+                </div>
+                <div class="form-group full-width">
+                  <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+                    <input type="checkbox" id="modo-divisa-activo" style="width:18px; height:18px;">
+                    <span>🌎 Activar modo dólar (mostrar precios en USD)</span>
+                  </label>
+                </div>
+                <div class="form-group full-width">
+                  <label for="empresa-direccion">Dirección *</label>
+                  <input type="text" id="empresa-direccion" required placeholder="Ej: Av. Principal #123, Ciudad" maxlength="150">
+                </div>
+                <div class="form-group full-width">
+                  <label for="empresa-mensaje">Mensaje en el Ticket (opcional)</label>
+                  <input type="text" id="empresa-mensaje" placeholder="Ej: ¡Gracias por su preferencia!" maxlength="100">
+                </div>
+                <div class="form-group full-width">
+                  <div class="form-actions">
+                    <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+                    <button type="button" class="btn btn-secondary" id="btn-reset-empresa"><i class="fa-solid fa-rotate-left"></i> Restablecer</button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- PANEL: PROGRAMA -->
+          <div class="settings-pane" id="settings-programa">
+            <div class="card">
+              <div class="card-header">
+                <h3><i class="fa-solid fa-tag"></i> Personalización del Programa</h3>
+                <small>Cambia el nombre y subtítulo del programa</small>
+              </div>
+              <form id="form-programa" class="form-grid">
+                <div class="form-group full-width">
+                  <label for="programa-nombre">Nombre del Programa *</label>
+                  <input type="text" id="programa-nombre" required placeholder="Ej: Café Control" maxlength="40">
+                </div>
+                <div class="form-group full-width">
+                  <label for="programa-subtitulo">Subtítulo *</label>
+                  <input type="text" id="programa-subtitulo" required placeholder="Ej: Sistema POS" maxlength="60">
+                </div>
+                <div class="form-group">
+                  <label for="programa-version">Versión</label>
+                  <input type="text" id="programa-version" placeholder="Ej: v2.5" maxlength="10">
+                </div>
+                <div class="form-group">
+                  <label for="programa-icono">Icono (Emoji)</label>
+                  <input type="text" id="programa-icono" placeholder="Ej: ☕" maxlength="5">
+                </div>
+                <div class="form-group full-width">
+                  <button type="submit" class="btn btn-success"><i class="fa-solid fa-floppy-disk"></i> Guardar Nombre</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- PANEL: LICENCIA -->
+          <div class="settings-pane" id="settings-licencia">
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="fa-solid fa-shield-halved"></i> Estado de la Licencia</h3>
+    </div>
+    <div class="license-status-container">
+      <div class="license-status-card active" id="license-status-card">
+        <div class="license-icon" id="license-icon"><i class="fa-solid fa-circle-check"></i></div>
+        <div class="license-info">
+          <h3 id="license-status-title">Licencia Activa</h3>
+          <p id="license-status-message">Cargando...</p>
+          <div class="license-progress-bar"><div class="license-progress-fill" id="license-progress-fill"></div></div>
+        </div>
+      </div>
+      
+      <div class="license-details">
+        <div class="license-detail-item">
+          <span>ID del Equipo (Sucursal):</span>
+          <strong id="license-equipment-id">--</strong>
+          <button class="btn btn-secondary btn-sm" onclick="copiarID()"><i class="fa-solid fa-copy"></i></button>
+        </div>
+        <div class="license-detail-item"><span>Fecha de Activación:</span><strong id="license-fecha-activacion">--</strong></div>
+        <div class="license-detail-item"><span>Fecha de Expiración:</span><strong id="license-fecha-expiracion">--</strong></div>
+        <div class="license-detail-item"><span>Días Restantes:</span><strong id="license-dias-restantes">--</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ NUEVO: Módulo para Conectar Cajas / Meseros -->
+  <div class="card" style="border: 2px solid #f59e0b; background: rgba(245,158,11,0.05);">
+    <div class="card-header">
+      <h3 style="color: #f59e0b;"><i class="fa-solid fa-link"></i> Conectar a otra Caja / Sucursal</h3>
+      <small>Usa esto si eres una caja secundaria o la tablet de un mesero.</small>
+    </div>
+    <div class="form-group" style="padding: 0 15px 15px 15px;">
+      <label for="input-workspace-codigo" style="color: #f59e0b; font-weight: bold; margin-bottom: 8px; display: block;">
+        Ingresa el Código de la PC Principal:
+      </label>
+      <p style="font-size: 0.85rem; color: #aaa; margin-top: 0; margin-bottom: 10px;">
+        Pídele al administrador el "ID del Equipo" que aparece arriba en su PC y pégalo aquí.
+      </p>
+      <div style="display: flex; gap: 10px;">
+        <input type="text" id="input-workspace-codigo" placeholder="Ej: EQ-780B-BB34" style="flex: 1; padding: 12px; background: #222; color: #fff; border: 1px solid #444; border-radius: 6px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">
+        <button type="button" class="btn btn-primary" onclick="unirseAWorkspace()" style="padding: 12px 20px; font-weight: bold;">
+          <i class="fa-solid fa-plug"></i> Conectar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h3><i class="fa-solid fa-key"></i> Activar Licencia</h3>
+      <small>Ingresa el código de activación para renovar 30 días</small>
+    </div>
+    <form id="form-activar-licencia" class="form-grid">
+      <div class="form-group full-width">
+        <label for="activacion-codigo">Código de Activación *</label>
+        <input type="text" id="activacion-codigo" required placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="30" style="text-transform:uppercase; letter-spacing:2px;">
+      </div>
+      <div class="form-group full-width">
+        <button type="submit" class="btn btn-success btn-block"><i class="fa-solid fa-unlock"></i> Activar Licencia</button>
+      </div>
+    </form>
+    <div id="activacion-mensaje" style="margin-top:12px;"></div>
+  </div>
+</div>
+          <!-- PANEL: MESEROS -->
+          <div class="settings-pane" id="settings-meseros">
+            <div class="card">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h3><i class="fa-solid fa-user-tie"></i> Gestión de Meseros</h3>
+                  <small>Agregá, editá y administrá los meseros del local</small>
+                </div>
+                <button class="btn btn-primary" onclick="abrirModalMesero()">
+                  <i class="fa-solid fa-plus"></i> Nuevo Mesero
+                </button>
+              </div>
+              <div class="table-responsive" style="margin-top:15px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>PIN</th>
+                      <th>Teléfono</th>
+                      <th>Turno Asignado</th>
+                      <th>Estado</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-meseros-body">
+                    <tr><td colspan="6" style="text-align:center; padding:20px; color:#9ca3af;">Sin meseros registrados</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL: TURNOS -->
+          <div class="settings-pane" id="settings-turnos">
+            <div class="card">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h3><i class="fa-solid fa-clock"></i> Configuración de Turnos</h3>
+                  <small>Definí los horarios de trabajo del local. Se asignan a los meseros.</small>
+                </div>
+                <button class="btn btn-primary" onclick="abrirModalTurno()">
+                  <i class="fa-solid fa-plus"></i> Nuevo Turno
+                </button>
+              </div>
+              <div class="table-responsive" style="margin-top:15px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th style="width:60px;">Color</th>
+                      <th>Nombre</th>
+                      <th>Horario</th>
+                      <th>Duración</th>
+                      <th>Estado</th>
+                      <th style="width:150px;">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-turnos-meseros-body">
+                    <tr><td colspan="6" style="text-align:center; padding:20px; color:#9ca3af;">Sin turnos configurados</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:15px; margin-top:20px;">
+                <h4 style="color:#93c5fd; margin-bottom:10px; font-size:0.9rem;"><i class="fa-solid fa-circle-info"></i> ¿Cómo funciona?</h4>
+                <ul style="color:#9ca3af; font-size:0.85rem; line-height:1.7; margin-left:20px;">
+                  <li>Cada turno tiene un <strong>nombre</strong>, <strong>horario</strong> y <strong>color</strong></li>
+                  <li>Los turnos se asignan a los meseros desde <strong>Configuración → Meseros</strong></li>
+                  <li>Un mesero puede tener <strong>varios turnos</strong> (ej: Mañana + Tarde)</li>
+                  <li>Los turnos son <strong>rotativos</strong> — se pueden cambiar cuando quieras</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <!-- PANEL: MODIFICADORES -->
+          <div class="settings-pane" id="settings-modificadores">
+            <div class="card">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h3><i class="fa-solid fa-sliders"></i> Modificadores</h3>
+                  <small>Agregá modificadores que se aplican a los productos. Pueden ser con o sin precio.</small>
+                </div>
+                <button class="btn btn-primary" onclick="abrirModalModificador()">
+                  <i class="fa-solid fa-plus"></i> Nuevo Modificador
+                </button>
+              </div>
+              <div class="table-responsive" style="margin-top:15px;">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th style="width:60px;">Icono</th>
+                      <th>Nombre</th>
+                      <th>Tipo</th>
+                      <th>Opciones</th>
+                      <th>Aplica a</th>
+                      <th>Estado</th>
+                      <th style="width:180px;">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tabla-modificadores-body">
+                    <tr><td colspan="7" style="text-align:center; padding:20px; color:#9ca3af;">Sin modificadores configurados</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:15px; margin-top:20px;">
+                <h4 style="color:#93c5fd; margin-bottom:10px; font-size:0.9rem;"><i class="fa-solid fa-circle-info"></i> ¿Cómo funciona?</h4>
+                <ul style="color:#9ca3af; font-size:0.85rem; line-height:1.7; margin-left:20px;">
+                  <li><strong>Sin precio:</strong> ingredientes o cocciones (ej: Sin sal, Término medio)</li>
+                  <li><strong>Con precio:</strong> extras que se cobran (ej: Extra queso +BsF 50)</li>
+                  <li><strong>Tipo Único:</strong> el cliente elige solo una opción (ej: Tamaño)</li>
+                  <li><strong>Tipo Múltiple:</strong> el cliente puede elegir varias (ej: Sin ingredientes)</li>
+                  <li><strong>Aplica a:</strong> Todos los productos, o específicos por grupo/producto</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB: CIERRE DE CAJA -->
+      <section id="tab-caja" class="tab-pane">
+        <div class="section-container">
+          <div class="section-header">
+            <div>
+              <h2><i class="fa-solid fa-cash-register"></i> Cierre de Caja / Turno</h2>
+              <p>Control de efectivo por cajero y turno.</p>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" onclick="abrirModalAperturaCaja()" id="btn-apertura-caja"><i class="fa-solid fa-lock-open"></i> Abrir Caja</button>
+              <button class="btn btn-danger" onclick="abrirModalCierreCaja()" id="btn-cierre-caja" style="display:none;"><i class="fa-solid fa-lock"></i> Cerrar Caja</button>
+            </div>
+          </div>
+          <div id="caja-estado-container"></div>
+          <div class="card" style="margin-top:20px;">
+            <div class="card-header flex-between">
+              <h3><i class="fa-solid fa-history"></i> Historial de Turnos</h3>
+              <button class="btn btn-secondary" onclick="exportarHistorialTurnos()"><i class="fa-solid fa-download"></i> Exportar</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Cajero</th>
+                    <th>Apertura</th>
+                    <th>Ventas</th>
+                    <th>Esperado</th>
+                    <th>Contado</th>
+                    <th>Diferencia</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tabla-turnos-body">
+                  <tr><td colspan="9" style="text-align:center; padding:20px; color:#9ca3af;">Sin turnos registrados</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALES -->
+  <!-- (Todos los modales: login, users, product, group, customize, checkout, backup, mesas, caja, tipo-negocio, import, nueva-compra, ver-compra, reporte-meseros, turno, mesero) -->
+  <!-- Los dejo igual porque están bien, solo agrego al final -->
+  
+  <!-- MODAL: LOGIN -->
+  <div class="modal-backdrop active" id="modal-login">
+    <div class="modal-box small">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-lock"></i> Inicio de Sesión</h3>
+      </div>
+      <div class="modal-body">
+        <form id="form-login">
+          <div class="form-group" style="margin-bottom: 16px;">
+            <label for="login-user-select">Selecciona tu usuario:</label>
+            <select id="login-user-select" class="select-input" style="font-size:1rem; padding:12px;"></select>
+          </div>
+          <div class="form-group" style="margin-bottom: 20px;">
+            <label for="login-pin">Clave PIN de Acceso:</label>
+            <input type="password" id="login-pin" required maxlength="8" placeholder="Ingresa tu PIN..." style="font-size:1.2rem; text-align:center; letter-spacing:4px;">
+            <small id="login-error-msg" style="color:var(--color-danger); display:none; margin-top:6px; text-align:center; font-weight:600;"></small>
+          </div>
+          <div class="quick-users-list" id="login-users-quick-grid"></div>
+          <div class="modal-footer" style="padding:0; margin-top:16px;">
+            <button type="submit" class="btn btn-primary btn-block" style="padding:14px; font-size:1.05rem;">
+              <i class="fa-solid fa-key"></i> Iniciar Sesión
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GESTIÓN DE USUARIOS -->
+  <div class="modal-backdrop" id="modal-users-mgmt">
+    <div class="modal-box medium">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-users-gear"></i> Gestión de Usuarios y Claves</h3>
+        <button class="modal-close" data-close="modal-users-mgmt">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:16px; color:var(--text-muted);">Administra las cuentas de cajeros y contraseñas PIN de acceso.</p>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Usuario</th>
+                <th>Nombre Completo</th>
+                <th>Rol / Permisos</th>
+                <th>PIN Actual</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="users-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="modal-users-mgmt">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PRODUCTO -->
+  <div class="modal-backdrop" id="modal-product">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-product-title"><i class="fa-solid fa-pen-to-square"></i> Editar Artículo</h3>
+        <button class="modal-close" data-close="modal-product">&times;</button>
+      </div>
+      <form id="form-product" novalidate>
+        <input type="hidden" id="prod-id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="prod-code">Código / ID Único *</label>
+            <input type="text" id="prod-code" required placeholder="Ej: CAF-001">
+          </div>
+          <div class="form-group">
+            <label for="prod-name">Nombre del Artículo *</label>
+            <input type="text" id="prod-name" required placeholder="Ej: Cappuccino Italiano">
+          </div>
+          <div class="form-group">
+            <label for="prod-group">Grupo / Categoría *</label>
+            <select id="prod-group" required class="select-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="prod-price">Precio de Venta (BsF) *</label>
+            <input type="number" id="prod-price" min="0" step="1" required placeholder="0">
+          </div>
+          <div class="form-group">
+            <label for="prod-cost">Costo del Producto (BsF)</label>
+            <input type="number" id="prod-cost" min="0" step="0.5" placeholder="15.00">
+          </div>
+          <div class="form-group">
+            <label for="prod-stock">Cantidad en Stock *</label>
+            <input type="number" id="prod-stock" min="0" step="1" required placeholder="50">
+          </div>
+          <div class="form-group">
+            <label for="prod-status">Estado</label>
+            <select id="prod-status" class="select-input">
+              <option value="Disponible">Disponible</option>
+              <option value="Agotado">Agotado</option>
+              <option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prod-barcode">Código de Barras</label>
+            <input type="text" id="prod-barcode" placeholder="7501234567890">
+          </div>
+          <div class="form-group full-width">
+            <label for="prod-desc">Descripción Corta</label>
+            <textarea id="prod-desc" rows="2"></textarea>
+          </div>
+          <!-- ✅ RECETA / INGREDIENTES -->
+<div class="form-group full-width" style="border-top: 1px solid rgba(255,255,255,0.1); padding-top: 15px; margin-top: 10px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+    <label style="color:#f59e0b; font-size:0.95rem; margin:0;">
+      <i class="fa-solid fa-utensils"></i> Receta / Ingredientes
+      <small style="display:block; color:#9ca3af; font-weight:normal; font-size:0.75rem; margin-top:2px;">Solo para productos compuestos (ej: Perro Caliente)</small>
+    </label>
+    <label style="display:flex; align-items:center; gap:6px; color:#fff; font-size:0.85rem; cursor:pointer; background:rgba(239,68,68,0.15); padding:6px 12px; border-radius:6px; border:1px solid rgba(239,68,68,0.4);">
+      <input type="checkbox" id="prod-es-ingrediente" style="width:16px; height:16px; accent-color:#ef4444;">
+      <span>Es Ingrediente</span>
+    </label>
+  </div>
+  
+  <div id="prod-receta-lista" style="background:rgba(0,0,0,0.2); border-radius:8px; padding:10px; margin-bottom:8px;">
+    <p style="color:#9ca3af; text-align:center; font-size:0.85rem; margin:0;">Sin ingredientes. Agregá uno abajo.</p>
+  </div>
+  
+  <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:8px;">
+    <select id="prod-receta-select" class="select-input" style="padding:8px; font-size:0.85rem;">
+      <option value="">Seleccionar ingrediente...</option>
+    </select>
+    <input type="number" id="prod-receta-cantidad" min="0.01" step="0.01" value="1" placeholder="Cant." 
+      style="padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff; text-align:center;">
+    <button type="button" id="btn-prod-receta-add" class="btn btn-success" style="padding:8px 12px;">
+      <i class="fa-solid fa-plus"></i>
+    </button>
+  </div>
+</div>
+          
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-product">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar Artículo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    <!-- MODAL: GRUPO -->
+  <div class="modal-backdrop" id="modal-group">
+    <div class="modal-box small">
+      <div class="modal-header">
+        <h3 id="modal-group-title"><i class="fa-solid fa-layer-group"></i> Modificar Grupo</h3>
+        <button class="modal-close" data-close="modal-group">&times;</button>
+      </div>
+      
+      <!-- ✅ FORMULARIO ÚNICO -->
+      <form id="form-group">
+        <input type="hidden" id="group-id">
+        <div class="form-group">
+          <label for="group-name">Nombre del Grupo *</label>
+          <input type="text" id="group-name" required placeholder="Ej: Cafés Calientes">
+        </div>
+        <div class="form-group">
+          <label for="group-icon">Icono / Emoji *</label>
+          <input type="text" id="group-icon" required placeholder="☕">
+        </div>
+        <div class="form-group">
+          <label for="group-color">Color Distintivo</label>
+          <input type="color" id="group-color" value="#d97706">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="modal-group">Cancelar</button>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+  <!-- MODAL: PERSONALIZAR PRODUCTO -->
+  <!-- MODAL: PERSONALIZAR PRODUCTO -->
+<div class="modal-backdrop" id="modal-customize">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="cust-prod-title">⚙️ Personalizar Producto</h3>
+      <button class="modal-close" data-close="modal-customize">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cust-prod-id">
+      
+      <!-- ✅ Modificadores dinámicos (se generan desde appState.modificadores) -->
+      <div id="cust-modificadores-container"></div>
+      
+      <div class="cust-notes">
+        <label for="cust-instructions"><i class="fa-solid fa-pen"></i> Nota:</label>
+        <input type="text" id="cust-instructions" placeholder="Indicaciones especiales...">
+      </div>
+    </div>
+    <div class="modal-footer flex-between">
+      <div class="cust-price-preview">Precio: <strong id="cust-calculated-price">BsF 0.00</strong></div>
+      <button id="btn-add-customized-to-cart" class="btn btn-success"><i class="fa-solid fa-cart-plus"></i> Agregar</button>
+    </div>
+  </div>
+</div>
+
+  <!-- MODAL: COBRO Y TICKET -->
+  <div class="modal-backdrop" id="modal-checkout">
+    <div class="modal-box medium">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-cash-register"></i> Procesar Pago</h3>
+        <button class="modal-close" data-close="modal-checkout">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="checkout-grid">
+          <div class="checkout-details">
+            <div class="total-big-display">
+              <span>Total a Cobrar</span>
+              <h2 id="checkout-total-amount">BsF 0.00</h2>
+            </div>
+            <div class="form-group">
+              <label>Método de Pago:</label>
+              <div class="payment-methods">
+                <button class="pay-method-btn active" data-method="Efectivo"><i class="fa-solid fa-money-bill-1-wave"></i> Efectivo</button>
+                <button class="pay-method-btn" data-method="Tarjeta"><i class="fa-solid fa-credit-card"></i> Tarjeta</button>
+                <button class="pay-method-btn" data-method="Transferencia"><i class="fa-solid fa-mobile-screen-button"></i> Transf.</button>
+              </div>
+            </div>
+            <div class="form-group" id="cash-tendered-group">
+              <label for="cash-given">Efectivo Recibido:</label>
+              <input type="number" id="cash-given" min="0" step="5">
+              <div class="quick-cash-buttons">
+                <button class="btn-cash-quick" data-amount="50">50</button>
+                <button class="btn-cash-quick" data-amount="100">100</button>
+                <button class="btn-cash-quick" data-amount="200">200</button>
+                <button class="btn-cash-quick" data-amount="500">500</button>
+                <button class="btn-cash-quick" id="btn-exact-cash">Exacto</button>
+              </div>
+            </div>
+            <div class="change-display">
+              <span>Cambio:</span>
+              <h3 id="checkout-change-amount">BsF 0.00</h3>
+            </div>
+          </div>
+          <div class="ticket-preview-box" id="printable-ticket">
+            <div class="ticket-receipt">
+              <div class="receipt-header">
+                <h3>☕ CAFÉ CONTROL ☕</h3>
+                <p class="receipt-sm" id="rec-datetime">00/00/0000 00:00</p>
+                <p class="receipt-sm" id="rec-ticket-id">Folio: #ORD-1001</p>
+                <p class="receipt-sm" id="rec-cashier-name">Atendió: Cajero</p>
+              </div>
+              <div class="receipt-divider">--------------------------------</div>
+              <div class="receipt-body" id="rec-items-list"></div>
+              <div class="receipt-divider">--------------------------------</div>
+              <div class="receipt-totals">
+                <div class="rec-row"><span>Subtotal:</span><span id="rec-subtotal">BsF 0.00</span></div>
+                <div class="rec-row"><span>IVA (16%):</span><span id="rec-tax">BsF 0.00</span></div>
+                <div class="rec-row" id="rec-row-service" style="display:none;"><span>Servicio (10%):</span><span id="rec-service">BsF 0.00</span></div>
+                <div class="rec-row"><span>Descuento:</span><span id="rec-discount">-BsF 0.00</span></div>
+                <div class="rec-row rec-total"><span>TOTAL:</span><span id="rec-total">BsF 0.00</span></div>
+                <div class="rec-row"><span>Método:</span><span id="rec-method">Efectivo</span></div>
+                <div class="rec-row"><span>Recibido:</span><span id="rec-tendered">BsF 0.00</span></div>
+                <div class="rec-row"><span>Cambio:</span><span id="rec-change">BsF 0.00</span></div>
+              </div>
+              <div class="receipt-divider">--------------------------------</div>
+              <div class="receipt-footer">
+                <p>¡Gracias por su compra!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer flex-between">
+        <button class="btn btn-secondary" data-close="modal-checkout">Cancelar</button>
+        <div class="action-buttons">
+          <button id="btn-print-receipt" class="btn btn-secondary"><i class="fa-solid fa-print"></i> Imprimir</button>
+          <button id="btn-finish-sale" class="btn btn-success" onclick="finalizarVenta()"><i class="fa-solid fa-check"></i> Finalizar Venta</button>
+         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESPALDO -->
+  <div class="modal-backdrop" id="modal-db-backup">
+    <div class="modal-box small">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-floppy-disk"></i> Copia de Seguridad</h3>
+        <button class="modal-close" data-close="modal-db-backup">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="backup-actions">
+           
+          <button id="btn-export-json" class="btn btn-primary btn-block" onclick="exportarRespaldo()">
+  <i class="fa-solid fa-download"></i> Exportar (JSON)
+</button>
+<hr>
+         <!-- Botón de Importar (usando button normal) -->
+<button type="button" class="btn btn-secondary btn-block" onclick="document.getElementById('file-import-json').click()">
+  <i class="fa-solid fa-upload"></i> Importar (JSON)
+</button>
+<!-- Input oculto que hace la magia -->
+<input type="file" id="file-import-json" accept=".json" style="display: none;" onchange="importarRespaldo(event)">
+          <hr>
+          <button id="btn-reset-db" class="btn btn-outline-danger btn-block"><i class="fa-solid fa-rotate-left"></i> Restablecer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AGREGAR MESAS -->
+    <!-- MODAL: ASIGNAR MESERO A MESA -->
+  <div class="modal-backdrop" id="modal-asignar-mesero">
+    <div class="modal-box" style="max-width:450px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-user-tie"></i> Asignar Mesero</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-asignar-mesero')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mesero-mesa-id">
+
+        <div style="background:linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius:10px; padding:15px; margin-bottom:20px; color:white; text-align:center;">
+          <div style="font-size:0.85rem; opacity:0.9;">Atendiendo la mesa</div>
+          <div id="mesero-mesa-nombre" style="font-size:1.5rem; font-weight:bold; margin-top:5px;">Mesa 5</div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-select-mesa">¿Qué mesero atiende esta mesa? *</label>
+          <select id="mesero-select-mesa" style="width:100%; padding:12px; background:rgba(0,0,0,0.4); border:2px solid rgba(245,158,11,0.4); border-radius:8px; color:#fff; font-size:1rem;">
+            <option value="">Seleccionar mesero...</option>
+          </select>
+        </div>
+
+        <div style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:8px; padding:12px; font-size:0.85rem; color:#fbbf24;">
+          <i class="fa-solid fa-circle-info"></i> El mesero quedará asignado a esta mesa hasta que se cierre el pedido.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-asignar-mesero')">Cancelar</button>
+        <button class="btn btn-success" onclick="confirmarAsignarMesero()">
+          <i class="fa-solid fa-check"></i> Asignar y Abrir Mesa
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <div id="modal-agregar-mesas" class="modal-backdrop">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-chair"></i> Agregar Mesas</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-agregar-mesas')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:10px; padding:15px; margin-bottom:20px; color:#93c5fd; font-size:0.9rem;">
+          <i class="fa-solid fa-circle-info"></i> Puedes agregar varias mesas a la vez.
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Cantidad</label>
+          <input type="number" id="cantidad-mesas" value="5" min="1" max="100" style="width:100%; padding:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-align:center; font-weight:bold;">
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Prefijo</label>
+          <input type="text" id="prefijo-mesas" value="Mesa" style="width:100%; padding:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Número inicial</label>
+          <input type="number" id="numero-inicial" value="1" min="1" style="width:100%; padding:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-align:center;">
+        </div>
+        <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:15px;">
+          <div style="color:#9ca3af; font-size:0.85rem; margin-bottom:8px;">Vista previa:</div>
+          <div id="preview-mesas" style="color:#f59e0b; font-weight:bold; font-size:0.9rem;">Mesa 1, Mesa 2, Mesa 3</div>
+        </div>
+        <div style="margin-top:20px;">
+          <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+            <input type="checkbox" id="mesas-eliminar-existentes" style="width:18px; height:18px;">
+            <span style="color:#ef4444;">Eliminar mesas existentes</span>
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-agregar-mesas')">Cancelar</button>
+        <button class="btn btn-primary" onclick="crearMesasPorCantidad()"><i class="fa-solid fa-check"></i> Crear Mesas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: APERTURA DE CAJA -->
+  <div id="modal-apertura-caja" class="modal-backdrop">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-lock-open"></i> Apertura de Caja</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-apertura-caja')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:15px; margin-bottom:20px; color:#10b981; font-size:0.9rem;">
+          <i class="fa-solid fa-circle-info"></i> Ingresa el monto inicial en efectivo.
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Cajero</label>
+          <input type="text" id="caja-cajero-apertura" readonly style="width:100%; padding:12px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#f59e0b; font-weight:600;">
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Monto inicial (BsF)</label>
+          <input type="number" id="caja-monto-inicial" value="0" min="0" step="1000" style="width:100%; padding:15px; background:rgba(0,0,0,0.4); border:2px solid rgba(245,158,11,0.4); border-radius:8px; color:#fff; font-size:1.5rem; text-align:center; font-weight:bold;">
+        </div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Observaciones</label>
+          <textarea id="caja-obs-apertura" rows="2" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;"></textarea>
+        </div>
+        <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:15px;">
+          <div style="color:#9ca3af; font-size:0.85rem; margin-bottom:8px;">Fecha:</div>
+          <div id="caja-fecha-apertura" style="color:#fff; font-weight:600;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-apertura-caja')">Cancelar</button>
+        <button class="btn btn-success" onclick="confirmarAperturaCaja()"><i class="fa-solid fa-check"></i> Abrir Caja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CIERRE DE CAJA -->
+  <div id="modal-cierre-caja" class="modal-backdrop">
+    <div class="modal-box" style="max-width:600px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-lock"></i> Cierre de Caja</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-cierre-caja')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="cierre-resumen" style="margin-bottom:20px;"></div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Efectivo contado (BsF)</label>
+          <input type="number" id="caja-monto-contado" value="0" min="0" step="1000" oninput="calcularDiferenciaCierre()" style="width:100%; padding:15px; background:rgba(0,0,0,0.4); border:2px solid rgba(245,158,11,0.4); border-radius:8px; color:#fff; font-size:1.5rem; text-align:center; font-weight:bold;">
+        </div>
+        <div id="cierre-diferencia-container" style="margin-bottom:15px;"></div>
+        <div style="margin-bottom:15px;">
+          <label style="display:block; margin-bottom:5px; color:#9ca3af; font-size:0.85rem;">Observaciones</label>
+          <textarea id="caja-obs-cierre" rows="3" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-cierre-caja')">Cancelar</button>
+        <button class="btn btn-danger" onclick="confirmarCierreCaja()"><i class="fa-solid fa-lock"></i> Cerrar Caja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TIPO NEGOCIO -->
+  <div id="modal-tipo-negocio" class="modal-backdrop" style="display:none; z-index:100000;">
+    <div class="modal-box" style="max-width:900px; padding:30px;">
+      <div style="text-align:center; margin-bottom:30px;">
+        <div style="font-size:64px; margin-bottom:10px;">🎉</div>
+        <h1 style="color:#f59e0b; font-size:1.8rem; margin-bottom:10px;">¡Bienvenido a Café Control POS!</h1>
+        <p style="color:#9ca3af; font-size:1rem;">¿Qué tipo de negocio tienes?</p>
+      </div>
+      <div class="negocios-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:15px;">
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('restaurante')"><div class="negocio-icon">🍽️</div><strong>Restaurante</strong><small>Mesas, platos</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('cafeteria')"><div class="negocio-icon">☕</div><strong>Cafetería</strong><small>Cafés, postres</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('ferreteria')"><div class="negocio-icon">🔧</div><strong>Ferretería</strong><small>Herramientas</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('tienda')"><div class="negocio-icon">🏪</div><strong>Tienda</strong><small>Abarrotes</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('farmacia')"><div class="negocio-icon">💊</div><strong>Farmacia</strong><small>Medicamentos</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('panaderia')"><div class="negocio-icon">🥖</div><strong>Panadería</strong><small>Panes</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('libreria')"><div class="negocio-icon">📚</div><strong>Librería</strong><small>Libros</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('ropa')"><div class="negocio-icon">👕</div><strong>Ropa</strong><small>Prendas</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('pizzeria')"><div class="negocio-icon">🍕</div><strong>Pizzería</strong><small>Pizzas</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('petshop')"><div class="negocio-icon">🐕</div><strong>Pet Shop</strong><small>Mascotas</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('heladeria')"><div class="negocio-icon">🍦</div><strong>Heladería</strong><small>Helados</small></div>
+        <div class="negocio-card" onclick="seleccionarTipoNegocio('personalizado')"><div class="negocio-icon">⭐</div><strong>Personalizado</strong><small>De cero</small></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAR INVENTARIO -->
+  <div id="modal-import-inventory" class="modal-backdrop">
+    <div class="modal-box" style="max-width:900px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-file-import"></i> Importar Inventario</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-import-inventory')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="import-step-1">
+          <div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:10px; padding:15px; margin-bottom:20px; color:#93c5fd; font-size:0.9rem;">
+            <i class="fa-solid fa-circle-info"></i>
+            <strong>Formatos:</strong> Excel (.xlsx, .xls) y CSV (.csv)
+          </div>
+          <div id="import-drop-zone" style="border:3px dashed rgba(245,158,11,0.4); border-radius:15px; padding:50px 20px; text-align:center; background:rgba(0,0,0,0.2); cursor:pointer;">
+            <div style="font-size:64px; color:#f59e0b; margin-bottom:15px;"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+            <h3 style="color:#fff; margin-bottom:10px;">Arrastra tu archivo aquí</h3>
+            <p style="color:#9ca3af; margin-bottom:20px;">o</p>
+            <button class="btn btn-primary" onclick="document.getElementById('import-file-input').click()">
+              <i class="fa-solid fa-folder-open"></i> Seleccionar Archivo
+            </button>
+            <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" style="display:none;">
+          </div>
+          <div style="text-align:center; margin-top:20px;">
+            <button class="btn btn-secondary" onclick="descargarPlantillaEjemplo()"><i class="fa-solid fa-download"></i> Descargar Plantilla</button>
+          </div>
+        </div>
+        <div id="import-step-2" style="display:none;">
+          <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:15px; margin-bottom:20px; color:#10b981; font-size:0.9rem;">
+            <i class="fa-solid fa-check-circle"></i>
+            <strong>Archivo:</strong> <span id="import-file-name">-</span> - <strong id="import-row-count">0</strong> productos
+          </div>
+          <h4 style="color:#f59e0b; margin-bottom:15px;">Mapeo de Columnas</h4>
+          <div id="import-mapping" style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:20px;"></div>
+          <h4 style="color:#f59e0b; margin-bottom:15px;">Opciones</h4>
+          <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:15px; margin-bottom:20px;">
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; margin-bottom:10px; cursor:pointer;">
+              <input type="checkbox" id="import-opt-update" checked style="width:18px; height:18px;">
+              <span>Actualizar existentes</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; margin-bottom:10px; cursor:pointer;">
+              <input type="checkbox" id="import-opt-crear-grupos" checked style="width:18px; height:18px;">
+              <span>Crear categorías faltantes</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+              <input type="checkbox" id="import-opt-borrar-todo" style="width:18px; height:18px;">
+              <span style="color:#ef4444;">Borrar TODO antes de importar</span>
+            </label>
+          </div>
+          <h4 style="color:#f59e0b; margin-bottom:15px;">Vista Previa</h4>
+          <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:10px; max-height:200px; overflow:auto;">
+            <table style="width:100%; font-size:0.8rem; color:#fff; border-collapse:collapse;" id="import-preview-table"></table>
+          </div>
+        </div>
+        <div id="import-step-3" style="display:none;">
+          <div style="text-align:center; padding:30px 20px;">
+            <div id="import-result-icon" style="font-size:80px; margin-bottom:20px;">✅</div>
+            <h2 id="import-result-title" style="color:#10b981; margin-bottom:15px;">Importación Completa!</h2>
+            <div id="import-result-details" style="background:rgba(0,0,0,0.3); border-radius:10px; padding:20px; text-align:left; color:#fff;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="import-btn-cancel" onclick="cerrarModal('modal-import-inventory')">Cancelar</button>
+        <button class="btn btn-secondary" id="import-btn-back" onclick="volverPasoImport(1)" style="display:none;"><i class="fa-solid fa-arrow-left"></i> Atrás</button>
+        <button class="btn btn-primary" id="import-btn-next" onclick="procesarImportacion()" style="display:none;"><i class="fa-solid fa-file-import"></i> Importar</button>
+        <button class="btn btn-success" id="import-btn-finish" onclick="finalizarImportacion()" style="display:none;"><i class="fa-solid fa-check"></i> Finalizar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVA COMPRA -->
+  <div class="modal-backdrop" id="modal-nueva-compra">
+    <div class="modal-box" style="max-width:1100px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-cart-shopping"></i> Registrar Compra</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-nueva-compra')">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height:75vh; overflow-y:auto;">
+        <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:15px; margin-bottom:20px;">
+          <h4 style="color:#93c5fd; margin-bottom:12px; font-size:0.9rem;"><i class="fa-solid fa-circle-info"></i> Datos de la Compra</h4>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+            <div class="form-group">
+              <label style="font-size:0.8rem; color:#9ca3af;">Proveedor *</label>
+              <input type="text" id="compra-proveedor" list="proveedores-lista" placeholder="Nombre del proveedor" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+              <datalist id="proveedores-lista"></datalist>
+            </div>
+            <div class="form-group">
+              <label style="font-size:0.8rem; color:#9ca3af;">RIF del Proveedor</label>
+              <input type="text" id="compra-rif" placeholder="Ej: J-12345678-9" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-transform:uppercase;">
+            </div>
+            <div class="form-group">
+              <label style="font-size:0.8rem; color:#9ca3af;">Nº Factura</label>
+              <input type="text" id="compra-factura" placeholder="Ej: 00123" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+            </div>
+            <div class="form-group">
+              <label style="font-size:0.8rem; color:#9ca3af;">Fecha</label>
+              <input type="date" id="compra-fecha" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+            </div>
+            <div class="form-group">
+              <label style="font-size:0.8rem; color:#9ca3af;">Tasa BCV (BsF por $1) *</label>
+              <input type="number" id="compra-tasa" step="0.01" min="0" placeholder="0.00" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:2px solid rgba(245,158,11,0.4); border-radius:8px; color:#f59e0b; font-weight:bold; font-size:1.05rem;">
+              <small style="color:#9ca3af; font-size:0.75rem;">Por defecto se usa la tasa guardada en Configuración</small>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h4 style="color:#f59e0b; margin:0;"><i class="fa-solid fa-boxes-stacked"></i> Productos Comprados</h4>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <label style="font-size:0.85rem; color:#9ca3af;">% Ganancia por defecto:</label>
+            <input type="number" id="compra-margen-default" value="40" min="0" max="500" step="1" style="width:80px; padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#10b981; font-weight:bold; text-align:center;">
+          </div>
+        </div>
+
+        <div class="table-responsive" style="margin-bottom:15px; overflow-x:auto;">
+  <table class="data-table" style="min-width:1050px;">
+    <thead>
+      <tr>
+        <th style="min-width:180px;">Producto</th>
+        <th style="width:140px;">Modo</th>
+        <th style="width:80px;">Cant.</th>
+        <th style="width:110px;">Costo Unit.</th>
+        <th style="width:110px;">Subtotal $</th>
+        <th style="width:90px;">% Gan.</th>
+        <th style="width:120px;">Venta BsF</th>
+        <th style="width:40px;"></th>
+      </tr>
+    </thead>
+    <tbody id="compra-items-body">
+     
+    </tbody>
+  </table>
+</div>
+
+        <button type="button" id="btn-compra-add-item" class="btn btn-secondary" style="margin-bottom:20px;">
+          <i class="fa-solid fa-plus"></i> Agregar Producto
+        </button>
+
+        <div style="background:rgba(0,0,0,0.3); border-radius:10px; padding:15px; margin-bottom:20px;">
+          <div style="display:grid; grid-template-columns:1fr auto; gap:8px; max-width:400px; margin-left:auto;">
+            <div style="color:#9ca3af;">Subtotal $:</div>
+            <strong id="compra-subtotal-usd" style="color:#fff; text-align:right;">$0.00</strong>
+            <div style="color:#9ca3af;">Subtotal BsF:</div>
+            <strong id="compra-subtotal-bsf" style="color:#fff; text-align:right;">BsF 0.00</strong>
+            <div style="color:#9ca3af; display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" id="compra-aplicar-iva" style="width:18px; height:18px;">
+              <span>IVA (16%):</span>
+            </div>
+            <strong id="compra-iva-bsf" style="color:#fff; text-align:right;">BsF 0.00</strong>
+            <div style="color:#f59e0b; font-size:1.1rem; border-top:1px solid rgba(255,255,255,0.15); padding-top:8px; margin-top:4px;">TOTAL BsF:</div>
+            <strong id="compra-total-bsf" style="color:#f59e0b; text-align:right; font-size:1.3rem; border-top:1px solid rgba(255,255,255,0.15); padding-top:8px; margin-top:4px;">BsF 0.00</strong>
+            <div style="color:#9ca3af;">TOTAL $:</div>
+            <strong id="compra-total-usd" style="color:#10b981; text-align:right;">$0.00</strong>
+          </div>
+        </div>
+
+        <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:10px; padding:15px;">
+          <h4 style="color:#10b981; margin-bottom:10px; font-size:0.9rem;"><i class="fa-solid fa-cog"></i> Al Guardar:</h4>
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+              <input type="checkbox" id="compra-actualizar-costo" checked style="width:18px; height:18px;">
+              <span>Actualizar el <strong>costo</strong> del producto (en BsF)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+              <input type="checkbox" id="compra-actualizar-stock" checked style="width:18px; height:18px;">
+              <span>Sumar la cantidad al <strong>stock</strong></span>
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+              <input type="checkbox" id="compra-actualizar-precio" checked style="width:18px; height:18px;">
+              <span>Actualizar el <strong>precio de venta</strong> con el margen aplicado</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-nueva-compra')">Cancelar</button>
+        <button class="btn btn-success" id="btn-guardar-compra">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Compra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VER COMPRA -->
+  <div class="modal-backdrop" id="modal-ver-compra">
+    <div class="modal-box" style="max-width:800px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-receipt"></i> Detalle de Compra</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-ver-compra')">&times;</button>
+      </div>
+      <div class="modal-body" id="ver-compra-contenido" style="max-height:70vh; overflow-y:auto;"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-ver-compra')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REPORTE MESEROS -->
+  <div class="modal-backdrop" id="modal-reporte-meseros">
+    <div class="modal-box" style="max-width:1000px; max-height:90vh; overflow-y:auto;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-chart-bar"></i> Reporte de Ventas por Mesero</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-reporte-meseros')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.25); border-radius:10px; padding:15px; margin-bottom:20px;">
+          <h4 style="color:#93c5fd; margin-bottom:12px; font-size:0.9rem;"><i class="fa-solid fa-filter"></i> Filtros</h4>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px;">
+            <div>
+              <label style="font-size:0.8rem; color:#9ca3af; display:block; margin-bottom:5px;">Desde</label>
+              <input type="date" id="reporte-desde" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:#9ca3af; display:block; margin-bottom:5px;">Hasta</label>
+              <input type="date" id="reporte-hasta" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+            </div>
+            <div>
+              <label style="font-size:0.8rem; color:#9ca3af; display:block; margin-bottom:5px;">Mesero</label>
+              <select id="reporte-mesero" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+                <option value="todos">Todos los meseros</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:12px;">
+            <button class="btn btn-primary" onclick="generarReporteMeseros()" style="flex:1;">
+              <i class="fa-solid fa-sync"></i> Generar Reporte
+            </button>
+            <button class="btn btn-secondary" onclick="limpiarFiltrosReporte()">
+              <i class="fa-solid fa-times"></i> Limpiar
+            </button>
+          </div>
+        </div>
+        <div id="reporte-contenido">
+          <p style="text-align:center; color:#9ca3af; padding:30px;">
+            <i class="fa-solid fa-chart-bar" style="font-size:3rem; margin-bottom:15px; display:block;"></i>
+            Seleccioná los filtros y hacé clic en "Generar Reporte"
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-success" onclick="exportarReporteMeseros()" id="btn-exportar-reporte" style="display:none;">
+            <i class="fa-solid fa-file-excel"></i> Exportar Excel
+          </button>
+          <button class="btn btn-primary" onclick="imprimirReporteMeseros()" id="btn-imprimir-reporte" style="display:none;">
+            <i class="fa-solid fa-print"></i> Imprimir
+          </button>
+        </div>
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-reporte-meseros')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TURNO -->
+  <div class="modal-backdrop" id="modal-turno">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="modal-turno-titulo"><i class="fa-solid fa-clock"></i> Nuevo Turno</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-turno')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="turno-id">
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="turno-nombre">Nombre del Turno *</label>
+          <input type="text" id="turno-nombre" placeholder="Ej: Mañana, Turno A, Matutino..." maxlength="30" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:15px;">
+          <div class="form-group">
+            <label for="turno-desde">Hora desde *</label>
+            <input type="time" id="turno-desde" value="06:00" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+          </div>
+          <div class="form-group">
+            <label for="turno-hasta">Hora hasta *</label>
+            <input type="time" id="turno-hasta" value="14:00" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label>Color del Turno *</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="turno-color-btn" data-color="#f59e0b" style="width:40px; height:40px; background:#f59e0b; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Amarillo"></button>
+            <button type="button" class="turno-color-btn" data-color="#3b82f6" style="width:40px; height:40px; background:#3b82f6; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Azul"></button>
+            <button type="button" class="turno-color-btn" data-color="#8b5cf6" style="width:40px; height:40px; background:#8b5cf6; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Violeta"></button>
+            <button type="button" class="turno-color-btn" data-color="#10b981" style="width:40px; height:40px; background:#10b981; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Verde"></button>
+            <button type="button" class="turno-color-btn" data-color="#ef4444" style="width:40px; height:40px; background:#ef4444; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Rojo"></button>
+            <button type="button" class="turno-color-btn" data-color="#ec4899" style="width:40px; height:40px; background:#ec4899; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Rosa"></button>
+            <button type="button" class="turno-color-btn" data-color="#6b7280" style="width:40px; height:40px; background:#6b7280; border:3px solid transparent; border-radius:50%; cursor:pointer;" title="Gris"></button>
+          </div>
+          <input type="hidden" id="turno-color" value="#f59e0b">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="turno-emoji">Emoji (opcional)</label>
+          <input type="text" id="turno-emoji" placeholder="Ej: 🌅" maxlength="4" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-align:center; font-size:1.3rem;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+            <input type="checkbox" id="turno-activo" checked style="width:18px; height:18px;">
+            <span>Turno activo</span>
+          </label>
+        </div>
+
+        <div id="turno-error" style="display:none; color:#ef4444; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px; font-size:0.85rem; margin-bottom:10px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-turno')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarTurno()">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Turno
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MESERO -->
+  <div class="modal-backdrop" id="modal-mesero">
+    <div class="modal-box" style="max-width:500px;">
+      <div class="modal-header">
+        <h3 id="modal-mesero-titulo"><i class="fa-solid fa-user-tie"></i> Nuevo Mesero</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-mesero')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="mesero-id">
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-nombre">Nombre *</label>
+          <input type="text" id="mesero-nombre" placeholder="Ej: Juan" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-apellido">Apellido *</label>
+          <input type="text" id="mesero-apellido" placeholder="Ej: Pérez" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-pin">PIN de Acceso * <small style="color:#9ca3af; font-weight:normal;">(solo editable por admin)</small></label>
+          <input type="text" id="mesero-pin" placeholder="Ej: 1234" maxlength="8" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:2px solid rgba(245,158,11,0.4); border-radius:8px; color:#f59e0b; font-weight:bold; text-align:center; letter-spacing:4px; font-size:1.1rem;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-telefono">Teléfono <small style="color:#9ca3af; font-weight:normal;">(opcional)</small></label>
+          <input type="text" id="mesero-telefono" placeholder="Ej: 0414-1234567" style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label>Turnos Asignados * <small style="color:#9ca3af; font-weight:normal;">(podés elegir varios)</small></label>
+          <div id="mesero-turnos-checkboxes" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:rgba(0,0,0,0.2); padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.1);">
+            <p style="color:#9ca3af; text-align:center; grid-column:1/-1; font-size:0.85rem; margin:0;">Cargando turnos...</p>
+          </div>
+          <small style="color:#9ca3af; font-size:0.75rem; display:block; margin-top:5px;">
+            💡 Si no hay turnos configurados, andá a <strong>Configuración → Turnos</strong>
+          </small>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label for="mesero-notas">Notas <small style="color:#9ca3af; font-weight:normal;">(opcional)</small></label>
+          <textarea id="mesero-notas" rows="2" placeholder="Observaciones..." style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;"></textarea>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label style="display:flex; align-items:center; gap:10px; color:#fff; cursor:pointer;">
+            <input type="checkbox" id="mesero-activo" checked style="width:18px; height:18px;">
+            <span>Mesero activo</span>
+          </label>
+        </div>
+
+        <div id="mesero-error" style="display:none; color:#ef4444; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px; font-size:0.85rem; margin-bottom:10px;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-mesero')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarMesero()">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Mesero
+        </button>
+      </div>
+    </div>
+  </div>
+    <!-- MODAL: MODIFICADOR (Nuevo / Editar) -->
+  <div class="modal-backdrop" id="modal-modificador" style="z-index:1000000;">
+    <div class="modal-box" style="max-width:650px;">
+      <div class="modal-header">
+        <h3 id="modal-modificador-titulo"><i class="fa-solid fa-sliders"></i> Nuevo Modificador</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-modificador')">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height:70vh; overflow-y:auto;">
+        <input type="hidden" id="mod-id">
+
+        <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:15px;">
+          <div class="form-group">
+            <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Nombre *</label>
+            <input type="text" id="mod-nombre" placeholder="Ej: Sin pimienta"
+              style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+          </div>
+          <div class="form-group">
+            <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Icono</label>
+            <input type="text" id="mod-icono" placeholder="🚫" maxlength="3"
+              style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-align:center; font-size:1.3rem;">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:8px;">Tipo *</label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; margin-bottom:6px;">
+            <input type="radio" name="mod-tipo" value="unico" checked style="width:16px; height:16px;">
+            <span><strong>Único</strong> — el cliente elige solo 1 opción (ej: Tamaño)</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff;">
+            <input type="radio" name="mod-tipo" value="multiple" style="width:16px; height:16px;">
+            <span><strong>Múltiple</strong> — el cliente puede elegir varias (ej: Sin ingredientes)</span>
+          </label>
+        </div>
+
+        <div class="form-group" style="margin-bottom:15px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:8px;">Aplica a *</label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; margin-bottom:6px;">
+            <input type="radio" name="mod-aplica" value="todos" checked style="width:16px; height:16px;">
+            <span><strong>Todos los productos</strong></span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff; margin-bottom:6px;">
+            <input type="radio" name="mod-aplica" value="grupos" style="width:16px; height:16px;">
+            <span><strong>Solo algunos grupos</strong></span>
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:#fff;">
+            <input type="radio" name="mod-aplica" value="productos" style="width:16px; height:16px;">
+            <span><strong>Solo algunos productos</strong></span>
+          </label>
+        </div>
+
+        <div class="form-group" id="mod-grupos-container" style="display:none; margin-bottom:15px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:6px;">Seleccioná los grupos</label>
+          <div id="mod-grupos-lista" style="background:rgba(0,0,0,0.3); border-radius:8px; padding:10px; max-height:150px; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+        </div>
+
+        <div class="form-group" id="mod-productos-container" style="display:none; margin-bottom:15px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:6px;">Seleccioná los productos</label>
+          <div id="mod-productos-lista" style="background:rgba(0,0,0,0.3); border-radius:8px; padding:10px; max-height:200px; overflow-y:auto; display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+        </div>
+
+        <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:12px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h4 style="color:#f59e0b; font-size:0.9rem; margin:0;"><i class="fa-solid fa-list"></i> Opciones</h4>
+            <button type="button" onclick="agregarOpcionModificador()" style="padding:6px 12px; background:#10b981; border:none; border-radius:6px; color:#fff; cursor:pointer; font-size:0.8rem; font-weight:600;">
+              <i class="fa-solid fa-plus"></i> Agregar opción
+            </button>
+          </div>
+          <div id="mod-opciones-lista"></div>
+        </div>
+
+        <div id="mod-error" style="display:none; color:#ef4444; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px; font-size:0.85rem; margin-top:10px;"></div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-modificador')">Cancelar</button>
+        <button class="btn btn-success" onclick="guardarModificador()">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Modificador
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CREAR PRODUCTO RÁPIDO DESDE COMPRAS -->
+  <div class="modal-backdrop" id="modal-crear-producto-rapido" style="z-index:1000000;">
+    <div class="modal-box" style="max-width:550px;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-plus"></i> Crear Producto Rápido</h3>
+        <button class="modal-close" onclick="cerrarModal('modal-crear-producto-rapido')">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height:70vh; overflow-y:auto;">
+
+        <div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:10px; padding:12px; margin-bottom:15px; color:#93c5fd; font-size:0.85rem;">
+          <i class="fa-solid fa-circle-info"></i> Creá el producto sin salir de la compra. Se agregará automáticamente a la fila.
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Código *</label>
+          <input type="text" id="nuevo-prod-codigo" placeholder="PROD-001"
+            style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Nombre *</label>
+          <input type="text" id="nuevo-prod-nombre" placeholder="Ej: Harina PAN 1kg"
+            style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Grupo / Categoría *</label>
+          <div style="display:flex; gap:8px;">
+            <select id="nuevo-prod-grupo"
+              style="flex:1; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff;">
+              <option value="">-- Seleccionar --</option>
+            </select>
+            <button type="button" id="btn-crear-grupo-rapido"
+              style="padding:10px 14px; background:#8b5cf6; border:none; border-radius:8px; color:#fff; cursor:pointer; font-weight:600; white-space:nowrap;">
+              <i class="fa-solid fa-folder-plus"></i> Nuevo Grupo
+            </button>
+          </div>
+        </div>
+
+        <div id="form-grupo-rapido" style="display:none; background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.4); border-radius:10px; padding:12px; margin-bottom:12px;">
+          <h4 style="color:#c4b5fd; font-size:0.85rem; margin-bottom:10px;"><i class="fa-solid fa-folder-plus"></i> Crear Grupo Nuevo</h4>
+          <div style="display:grid; grid-template-columns:1fr auto auto; gap:8px; align-items:end;">
+            <div>
+              <label style="font-size:0.75rem; color:#9ca3af; display:block; margin-bottom:4px;">Nombre *</label>
+              <input type="text" id="nuevo-grupo-nombre" placeholder="Ej: Abarrotes"
+                style="width:100%; padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff;">
+            </div>
+            <div>
+              <label style="font-size:0.75rem; color:#9ca3af; display:block; margin-bottom:4px;">Ícono</label>
+              <input type="text" id="nuevo-grupo-icono" placeholder="📦" maxlength="3"
+                style="width:70px; padding:8px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff; text-align:center;">
+            </div>
+            <div>
+              <label style="font-size:0.75rem; color:#9ca3af; display:block; margin-bottom:4px;">Color</label>
+              <input type="color" id="nuevo-grupo-color" value="#f59e0b"
+                style="width:50px; height:38px; background:transparent; border:1px solid rgba(255,255,255,0.15); border-radius:6px; cursor:pointer;">
+            </div>
+          </div>
+          <button type="button" id="btn-guardar-grupo-rapido"
+            style="margin-top:10px; width:100%; padding:10px; background:#10b981; border:none; border-radius:8px; color:#fff; cursor:pointer; font-weight:600;">
+            <i class="fa-solid fa-check"></i> Guardar Grupo
+          </button>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Ícono (emoji o letra)</label>
+          <input type="text" id="nuevo-prod-icono" placeholder="📦" maxlength="3"
+            style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; text-align:center; font-size:1.2rem;">
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Precio de Venta (BsF)</label>
+          <input type="number" id="nuevo-prod-precio" placeholder="0.00" min="0" step="0.01"
+            style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#10b981; font-weight:600;">
+          <small style="color:#9ca3af; font-size:0.75rem;">Opcional. Se puede actualizar al guardar la compra.</small>
+        </div>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label style="font-size:0.85rem; color:#9ca3af; display:block; margin-bottom:4px;">Descripción</label>
+          <textarea id="nuevo-prod-desc" rows="2" placeholder="Detalles opcionales..."
+            style="width:100%; padding:10px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:8px; color:#fff; resize:vertical;"></textarea>
+        </div>
+
+        <div id="nuevo-prod-error" style="display:none; color:#ef4444; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:8px; padding:10px; font-size:0.85rem;"></div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="cerrarModal('modal-crear-producto-rapido')">Cancelar</button>
+        <button class="btn btn-success" id="btn-crear-producto-confirmar">
+          <i class="fa-solid fa-check"></i> Crear Producto
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- SCRIPTS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+    
+  <!-- MODAL DE COMANDAS AGRUPADAS -->
+  <div class="modal-backdrop" id="modal-comandas" style="z-index:999999;">
+    <div class="modal-box" style="max-width:800px; max-height:85vh; display:flex; flex-direction:column;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-utensils"></i> Comandas Pendientes</h3>
+        <button class="modal-close" onclick="cerrarModalComandas()">&times;</button>
+      </div>
+      
+      <div class="modal-body" style="overflow-y:auto; flex:1;">
+        <!-- Info -->
+        <div style="background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px; margin-bottom:15px; font-size:0.85rem; color:#f59e0b;">
+          <i class="fa-solid fa-info-circle"></i> Seleccioná las comandas que querés agrupar. Se imprimirá <strong>una sola comanda unificada</strong> con todos los productos agrupados por nombre.
+        </div>
+        
+        <!-- Botones de acción -->
+        <div style="display:flex; gap:10px; margin-bottom:15px; flex-wrap:wrap;">
+          <button class="btn btn-secondary" onclick="seleccionarTodasComandas()" style="flex:1;"><i class="fa-solid fa-check-double"></i> Seleccionar Todas</button>
+          <button class="btn btn-secondary" onclick="deseleccionarTodasComandas()" style="flex:1;"><i class="fa-solid fa-xmark"></i> Deseleccionar</button>
+          <button class="btn btn-danger" onclick="limpiarComandasPendientes()" style="flex:1;"><i class="fa-solid fa-trash"></i> Limpiar Todo</button>
+        </div>
+        
+        <!-- Lista de comandas -->
+        <div id="comandas-lista"></div>
+      </div>
+      
+      <div class="modal-footer" style="padding:15px; border-top:1px solid rgba(255,255,255,0.08); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="color:#9ca3af; font-size:0.85rem;">
+          <strong id="comandas-seleccionadas-txt" style="color:#f59e0b;">0</strong> seleccionadas
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-primary" onclick="imprimirComandaAgrupada()" id="btn-imprimir-agrupada" style="padding:12px 25px;">
+            <i class="fa-solid fa-print"></i> Imprimir Agrupada
+          </button>
+          <button class="btn btn-secondary" onclick="cerrarModalComandas()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- MODAL DE REPARTIDORES -->
+  <div class="modal-backdrop" id="modal-repartidores" style="z-index:999999;">
+    <div class="modal-box" style="max-width:600px; max-height:85vh; display:flex; flex-direction:column;">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-motorcycle"></i> Repartidores</h3>
+        <button class="modal-close" onclick="closeModal('modal-repartidores')">&times;</button>
+      </div>
+      <div class="modal-body" style="overflow-y:auto; flex:1;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+          <p style="color:#9ca3af; font-size:0.85rem; margin:0;">Los repartidores aparecen en el dropdown de Domicilios.</p>
+          <button class="btn btn-success" onclick="abrirFormRepartidor()"><i class="fa-solid fa-plus"></i> Nuevo Repartidor</button>
+        </div>
+        <div id="repartidores-lista"></div>
+      </div>
+      <div class="modal-footer" style="padding:15px; border-top:1px solid rgba(255,255,255,0.08); text-align:right;">
+        <button class="btn btn-secondary" onclick="closeModal('modal-repartidores')">Cerrar</button>
+      </div>
+    </div>
+  </div>
+<script src="app.js"></script>
+<script src="moneda-bsf.js"></script>
+<script src="compras.js"></script>
+<script src="parches.js"></script>
+<script src="reportes.js"></script>
+<script src="meseros.js"></script>
+<script src="parches-licencia.js"></script>
+<script src="parche-compras.js"></script>
+<script src="inicio.js"></script>
+<script src="limpieza-mesas.js"></script>
+<script src="parche-caja.js"></script>
+<script src="boton-cobrar.js"></script>
+<script src="parche-caja.js"></script>
+<script src="parche-contabilidad.js"></script>
+<script src="parche-clientes.js"></script>
+</body>
+</html>
