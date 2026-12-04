@@ -110,23 +110,22 @@ var currentCustomizingProduct = null;
 // ==========================================================================
 // CONFIGURACIÓN MULTI-TENANT
 // ==========================================================================
-
-
-// 1. Declaramos EQUIPMENT_ID como 'let' (no const) para poder generarlo si está vacío
-let EQUIPMENT_ID = localStorage.getItem('CAFE_CONTROL_EQUIPMENT');
+// 1. Declaramos EQUIPMENT_ID de forma global para que no choque con otros archivos
+window.EQUIPMENT_ID = localStorage.getItem('CAFE_CONTROL_EQUIPMENT');
 
 // Si es una PC nueva (sin ID guardado), generamos uno automáticamente
-if (!EQUIPMENT_ID) {
-  EQUIPMENT_ID = generarEquipmentID();
-  localStorage.setItem('CAFE_CONTROL_EQUIPMENT', EQUIPMENT_ID);
-  console.log("🆕 Nuevo Workspace generado:", EQUIPMENT_ID);
+if (!window.EQUIPMENT_ID) {
+  window.EQUIPMENT_ID = generarEquipmentID();
+  localStorage.setItem('CAFE_CONTROL_EQUIPMENT', window.EQUIPMENT_ID);
+  console.log("🆕 Nuevo Workspace generado:", window.EQUIPMENT_ID);
 } else {
-  console.log("✅ Workspace cargado:", EQUIPMENT_ID);
+  console.log("✅ Workspace cargado:", window.EQUIPMENT_ID);
 }
 
-// 2. Quitamos las declaraciones duplicadas usando 'window.' para que no choquen con otros archivos
+// 2. Configuramos las variables de API usando el Workspace
 window.API_KEY = localStorage.getItem('CAFE_CONTROL_API_KEY') || 'mi-clave-secreta-123'; 
 window.API_URL = `https://cafe-control-backend.onrender.com/api/data?workspace=${window.EQUIPMENT_ID}`;
+
 
 // ==========================================================================
 // --- FIN CONFIGURACIÓN MULTI-TENANT ---
