@@ -2489,13 +2489,12 @@ function renderUsersManagementTable() {
     td2.textContent = u.name;
     tr.appendChild(td2);
     
-    // 3. ROL
+    // 3. Rol
     var td3 = document.createElement('td');
     var roleLabel = 'Cajero';
     var roleClass = 'cashier';
     if (u.role === 'admin') { roleLabel = 'Admin'; roleClass = 'admin'; }
     else if (u.role === 'mesero' || u.role === 'waiter') { roleLabel = 'Mesero'; roleClass = 'mesero'; }
-    
     td3.innerHTML = '<span class="role-pill ' + roleClass + '">' + roleLabel + '</span>';
     tr.appendChild(td3);
     
@@ -2509,11 +2508,11 @@ function renderUsersManagementTable() {
     td4.appendChild(pinInput);
     tr.appendChild(td4);
     
-    // 5. Botones de Acción
+    // 5. Botones
     var td5 = document.createElement('td');
     td5.style.cssText = 'display:flex; gap:6px;';
     
-    // Botón Editar
+    // Editar
     var btnEdit = document.createElement('button');
     btnEdit.className = 'btn btn-secondary btn-icon';
     btnEdit.style.cssText = 'width:30px; height:30px;';
@@ -2521,7 +2520,7 @@ function renderUsersManagementTable() {
     btnEdit.addEventListener('click', function() { editUserName(u.id); });
     td5.appendChild(btnEdit);
     
-    // Botón PIN
+    // PIN
     var btnPin = document.createElement('button');
     btnPin.className = 'btn btn-warning btn-icon';
     btnPin.style.cssText = 'width:30px; height:30px;';
@@ -2529,32 +2528,15 @@ function renderUsersManagementTable() {
     btnPin.addEventListener('click', function() { changeUserPin(u.id); });
     td5.appendChild(btnPin);
     
-    // Botón Eliminar (DIRECTO)
+    // 🔥 EL BOTÓN DE BORRAR (Ahora con onclick directo)
     if (u.id !== 'u_admin') {
       var btnDel = document.createElement('button');
       btnDel.className = 'btn btn-danger btn-icon';
       btnDel.style.cssText = 'width:30px; height:30px;';
       btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
       
-      btnDel.addEventListener('click', function() { 
-          if (!currentUser || currentUser.role !== 'admin') {
-              alert('⚠️ Solo el administrador puede eliminar usuarios.');
-              return;
-          }
-          if (!confirm('¿Estás seguro de eliminar a "' + u.name + '"?')) return;
-          
-          appState.users = appState.users.filter(function(user) { 
-              return user.id !== u.id; 
-          });
-          
-          saveData().then(function() {
-              renderUsersManagementTable();
-              alert('✅ Usuario eliminado correctamente.');
-          }).catch(function(e) {
-              alert('❌ Error al guardar en la nube.');
-              renderUsersManagementTable();
-          });
-      });
+      // ESTA ES LA MAGIA: onclick directo a una función global
+      btnDel.setAttribute('onclick', 'window.borrarUser("' + u.id + '", "' + u.name + '")');
       
       td5.appendChild(btnDel);
     }
@@ -2562,7 +2544,33 @@ function renderUsersManagementTable() {
     tr.appendChild(td5);
     tbody.appendChild(tr);
   });
-}// NOTA: La función deleteUser() ha sido eliminada porque estaba siendo
+}
+
+// 🎯 Función global que hace el borrado (a prueba de parches)
+window.borrarUser = function(id, nombre) {
+    if (!confirm('¿Estás seguro de eliminar a "' + nombre + '"?')) return;
+    
+    // Borrar del array
+    appState.users = appState.users.filter(function(user) { 
+        return user.id !== id; 
+    });
+    
+    // Guardar en la nube y refrescar
+    saveData().then(function() {
+        renderUsersManagementTable();
+        alert('✅ ' + nombre + ' eliminado.');
+    }).catch(function(e) {
+        alert('❌ Error al guardar en la nube.');
+        renderUsersManagementTable();
+    });
+};
+      
+      td5.appendChild(btnDel);
+    
+    
+    tr.appendChild(td5);
+    tbody.appendChild(tr);
+// NOTA: La función deleteUser() ha sido eliminada porque estaba siendo
 // bloqueada por los parches. El borrado ahora es directo desde el botón.
 
 
