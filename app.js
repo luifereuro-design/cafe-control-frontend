@@ -3952,7 +3952,6 @@ function guardarNuevoUsuario() {
         'Rol: ' + rol.toUpperCase()); // <-- Aquí mostramos el rol real
   console.log('Nuevo usuario creado:', username);
 }
-
 // --- Actualizar renderUsersManagementTable para mostrar contador ---
 var _renderUsersManagementTableOriginal = window.renderUsersManagementTable;
 window.renderUsersManagementTable = function() {
@@ -3964,20 +3963,22 @@ window.renderUsersManagementTable = function() {
   var modal = document.getElementById('modal-users-mgmt');
   if (modal) {
     var modalBody = modal.querySelector('.modal-body');
-    var info = modalBody.querySelector('.info-usuarios');
-    
-    if (!info) {
-      info = document.createElement('div');
-      info.className = 'info-usuarios';
-      info.style.cssText = 'background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:8px; padding:12px; margin-bottom:15px; font-size:0.85rem; color:#93c5fd;';
-      modalBody.insertBefore(info, modalBody.firstChild);
+    if (modalBody) { // Añadimos esta verificación por si acaso
+        var info = modalBody.querySelector('.info-usuarios');
+        
+        if (!info) {
+          info = document.createElement('div');
+          info.className = 'info-usuarios';
+          info.style.cssText = 'background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); border-radius:8px; padding:12px; margin-bottom:15px; font-size:0.85rem; color:#93c5fd;';
+          modalBody.insertBefore(info, modalBody.firstChild);
+        }
+        
+        var admins = appState.users.filter(function(u) { return u.role === 'admin'; }).length;
+        var cajeros = appState.users.filter(function(u) { return u.role === 'cashier'; }).length;
+        
+        info.innerHTML = '<i class="fa-solid fa-users"></i> <strong>' + appState.users.length + ' usuarios</strong> ' +
+                         '(' + admins + ' admin, ' + cajeros + ' cajero' + (cajeros !== 1 ? 's' : '') + ')';
     }
-    
-    var admins = appState.users.filter(function(u) { return u.role === 'admin'; }).length;
-    var cajeros = appState.users.filter(function(u) { return u.role === 'cashier'; }).length;
-    
-    info.innerHTML = '<i class="fa-solid fa-users"></i> <strong>' + appState.users.length + ' usuarios</strong> ' +
-                     '(' + admins + ' admin, ' + cajeros + ' cajero' + (cajeros !== 1 ? 's' : '') + ')';
   }
 };
 
@@ -3994,9 +3995,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 console.log('OK - Modulo de usuarios ilimitados cargado');
-
-
-
 
 /* ==========================================================================
    IMPORTADOR DE INVENTARIO DESDE EXCEL/CSV
