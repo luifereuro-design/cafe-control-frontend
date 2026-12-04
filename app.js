@@ -2466,7 +2466,9 @@ function activarDesdeBloqueo() {
   alert('✅ Licencia activada exitosamente por ' + diasASumar + ' días más.');
 
   location.reload();
-}// ==========================================================================
+} // <--- ¡AQUÍ ESTABA LA LLAVE QUE FALTABA!
+
+// ==========================================================================
 // GESTION DE USUARIOS
 // ==========================================================================
 function renderUsersManagementTable() {
@@ -2487,7 +2489,7 @@ function renderUsersManagementTable() {
     td2.textContent = u.name;
     tr.appendChild(td2);
     
-    // ✅ 3. ROL CORREGIDO (Diferencia entre Admin, Cajero y Mesero)
+    // 3. ROL
     var td3 = document.createElement('td');
     var roleLabel = 'Cajero';
     var roleClass = 'cashier';
@@ -2511,7 +2513,7 @@ function renderUsersManagementTable() {
     var td5 = document.createElement('td');
     td5.style.cssText = 'display:flex; gap:6px;';
     
-    // Botón Editar Nombre
+    // Botón Editar
     var btnEdit = document.createElement('button');
     btnEdit.className = 'btn btn-secondary btn-icon';
     btnEdit.style.cssText = 'width:30px; height:30px;';
@@ -2519,7 +2521,7 @@ function renderUsersManagementTable() {
     btnEdit.addEventListener('click', function() { editUserName(u.id); });
     td5.appendChild(btnEdit);
     
-    // Botón Cambiar PIN
+    // Botón PIN
     var btnPin = document.createElement('button');
     btnPin.className = 'btn btn-warning btn-icon';
     btnPin.style.cssText = 'width:30px; height:30px;';
@@ -2527,51 +2529,41 @@ function renderUsersManagementTable() {
     btnPin.addEventListener('click', function() { changeUserPin(u.id); });
     td5.appendChild(btnPin);
     
-    // Botón Eliminar (Solo si no es el admin principal)
+    // Botón Eliminar (DIRECTO)
     if (u.id !== 'u_admin') {
       var btnDel = document.createElement('button');
       btnDel.className = 'btn btn-danger btn-icon';
       btnDel.style.cssText = 'width:30px; height:30px;';
       btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
-      btnDel.addEventListener('click', function() { deleteUser(u.id); });
+      
+      btnDel.addEventListener('click', function() { 
+          if (!currentUser || currentUser.role !== 'admin') {
+              alert('⚠️ Solo el administrador puede eliminar usuarios.');
+              return;
+          }
+          if (!confirm('¿Estás seguro de eliminar a "' + u.name + '"?')) return;
+          
+          appState.users = appState.users.filter(function(user) { 
+              return user.id !== u.id; 
+          });
+          
+          saveData().then(function() {
+              renderUsersManagementTable();
+              alert('✅ Usuario eliminado correctamente.');
+          }).catch(function(e) {
+              alert('❌ Error al guardar en la nube.');
+              renderUsersManagementTable();
+          });
+      });
+      
       td5.appendChild(btnDel);
     }
     
     tr.appendChild(td5);
     tbody.appendChild(tr);
   });
-}
-
-function deleteUser(userId) {
-  // 1. Verificamos que el usuario actual sea el administrador
-  if (!currentUser || currentUser.role !== 'admin') {
-      alert('⚠️ Solo el administrador puede eliminar usuarios.');
-      return;
-  }
-
-  // 2. Protección para no borrar al admin principal
-  if (userId === 'u_admin') { 
-      alert('No puedes eliminar al administrador principal.'); 
-      return; 
-  }
-
-  // 3. Buscar el usuario
-  var user = appState.users.find(function(u) { return u.id === userId; });
-  if (!user) return;
-
-  // 4. Confirmación y borrado
-  if (confirm('¿Estás seguro de eliminar a "' + user.name + '"?')) {
-    appState.users = appState.users.filter(function(u) { return u.id !== userId; });
-    
-    // Guardamos en la nube
-    saveData().then(function() {
-        renderUsersManagementTable(); // Refrescamos la tabla
-        alert('✅ Usuario eliminado correctamente.');
-    }).catch(function(err) {
-        alert('❌ Error al eliminar: ' + err.message);
-    });
-  }
-}
+}// NOTA: La función deleteUser() ha sido eliminada porque estaba siendo
+// bloqueada por los parches. El borrado ahora es directo desde el botón.
 
 
 
