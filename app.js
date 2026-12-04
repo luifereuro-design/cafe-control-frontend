@@ -2528,15 +2528,22 @@ function renderUsersManagementTable() {
     btnPin.addEventListener('click', function() { changeUserPin(u.id); });
     td5.appendChild(btnPin);
     
-    // 🔥 EL BOTÓN DE BORRAR (Ahora con onclick directo)
+    // Botón de Borrar (Directo con confirmación nativa)
     if (u.id !== 'u_admin') {
       var btnDel = document.createElement('button');
       btnDel.className = 'btn btn-danger btn-icon';
       btnDel.style.cssText = 'width:30px; height:30px;';
       btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
       
-      // ESTA ES LA MAGIA: onclick directo a una función global
-      btnDel.setAttribute('onclick', 'window.borrarUser("' + u.id + '", "' + u.name + '")');
+      btnDel.addEventListener('click', function() { 
+        if (confirm('¿Estás seguro de eliminar a ' + u.name + '?')) {
+          appState.users = appState.users.filter(function(user) { return user.id !== u.id; });
+          saveData().then(function() {
+            renderUsersManagementTable();
+            alert('✅ Usuario eliminado.');
+          });
+        }
+      });
       
       td5.appendChild(btnDel);
     }
@@ -2545,7 +2552,6 @@ function renderUsersManagementTable() {
     tbody.appendChild(tr);
   });
 }
-
 // 🎯 Función global que hace el borrado (a prueba de parches)
 window.borrarUser = function(id, nombre) {
     if (!confirm('¿Estás seguro de eliminar a "' + nombre + '"?')) return;
