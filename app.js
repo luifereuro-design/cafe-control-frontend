@@ -4693,14 +4693,18 @@ function crearMesasPorCantidad() {
     }
   }
   
-  saveData();
+  // ✅ GUARDAMOS Y ACTUALIZAMOS
+  if (typeof saveData === 'function') saveData();
   cerrarModal('modal-agregar-mesas');
-  actualizarVistaMesas();
-  actualizarMenuMesas();
   
-  alert('✅ Se crearon ' + creadas + ' mesas correctamente');
+  // ✅ FORZAMOS EL REFRESCO CON UN PEQUEÑO RETRASO PARA QUE LA NUBE RESPONDA
+  setTimeout(function() {
+      actualizarVistaMesas();
+      actualizarStatsMesas(); // Forzamos los contadores de arriba
+      if (typeof actualizarMenuMesas === 'function') actualizarMenuMesas();
+      alert('✅ Se crearon ' + creadas + ' mesas correctamente');
+  }, 150);
 }
-
 // Eliminar una mesa
 function eliminarMesa(mesaId) {
   var mesa = null;
