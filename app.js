@@ -362,14 +362,23 @@ function renderLoginUserSelect() {
   if (!select) return;
   var optsHtml = '';
   appState.users.forEach(function(u) {
-    var icon = u.role === 'admin' ? '[A]' : '[C]';
+    // ✅ AHORA RECONOCE AL MESERO
+    var icon = '[C]';
+    if (u.role === 'admin') icon = '[A]';
+    else if (u.role === 'mesero') icon = '[M]';
+    
     optsHtml += '<option value="' + u.id + '">' + icon + ' ' + u.name + '</option>';
   });
   select.innerHTML = optsHtml;
+  
   if (quickGrid) {
     var gridHtml = '';
     appState.users.forEach(function(u) {
-      var label = u.role === 'admin' ? 'Admin' : 'Caja';
+      // ✅ AHORA RECONOCE AL MESERO
+      var label = 'Caja';
+      if (u.role === 'admin') label = 'Admin';
+      else if (u.role === 'mesero') label = 'Mesero';
+      
       gridHtml += '<button type="button" class="btn-quick-user" onclick="selectQuickUser(\'' + u.id + '\')">';
       gridHtml += '<strong>' + label + '</strong><br><small>' + u.name + '</small></button>';
     });
@@ -377,7 +386,6 @@ function renderLoginUserSelect() {
   }
   console.log('Login: ' + appState.users.length + ' usuarios cargados');
 }
-
 function selectQuickUser(userId) {
   document.getElementById('login-user-select').value = userId;
   document.getElementById('login-pin').focus();
@@ -395,7 +403,6 @@ function applyRolePermissions() {
     if (displayRole) { displayRole.textContent = 'ADMIN'; displayRole.className = 'role-pill admin'; }
     document.querySelectorAll('.admin-only').forEach(function(el) { el.style.display = ''; });
     
-    // Admin ve todas las pestañas
     var navMesas = document.getElementById('nav-mesas');
     if (navMesas) navMesas.style.display = '';
     
@@ -403,23 +410,37 @@ function applyRolePermissions() {
     if (navCaja) navCaja.style.display = '';
     
   } else {
-    // ============ CAJERO: Solo POS, Mesas y Caja ============
-    if (displayRole) { displayRole.textContent = 'CAJERO'; displayRole.className = 'role-pill cashier'; }
-    
-    // Ocultar todos los elementos admin-only
+    // ============ CAJERO Y MESERO: Ocultar admin-only ============
     document.querySelectorAll('.admin-only').forEach(function(el) { el.style.display = 'none'; });
     
-    // ✅ CAJEROS SÍ PUEDEN VER:
-    var navPos = document.querySelector('.nav-btn[data-tab="pos"]');
-    if (navPos) navPos.style.display = '';
+    if (currentUser.role === 'mesero') {
+      // ✅ MESERO: Solo Mesas y POS (No Caja)
+      if (displayRole) { displayRole.textContent = 'MESERO'; displayRole.className = 'role-pill mesero'; }
+      
+      var navPos = document.querySelector('.nav-btn[data-tab="pos"]');
+      if (navPos) navPos.style.display = ''; // Ocultar o mostrar según tu lógica
+      
+      var navMesas = document.getElementById('nav-mesas');
+      if (navMesas) navMesas.style.display = '';
+      
+      var navCaja = document.querySelector('.nav-btn[data-tab="caja"]');
+      if (navCaja) navCaja.style.display = 'none'; // El mesero no toca caja
+      
+    } else {
+      // ✅ CAJERO: POS, Mesas y Caja
+      if (displayRole) { displayRole.textContent = 'CAJERO'; displayRole.className = 'role-pill cashier'; }
+      
+      var navPos = document.querySelector('.nav-btn[data-tab="pos"]');
+      if (navPos) navPos.style.display = '';
+      
+      var navMesas = document.getElementById('nav-mesas');
+      if (navMesas) navMesas.style.display = '';
+      
+      var navCaja = document.querySelector('.nav-btn[data-tab="caja"]');
+      if (navCaja) navCaja.style.display = '';
+    }
     
-    var navMesas = document.getElementById('nav-mesas');
-    if (navMesas) navMesas.style.display = '';
-    
-    var navCaja = document.querySelector('.nav-btn[data-tab="caja"]');
-    if (navCaja) navCaja.style.display = '';
-    
-    // ❌ CAJEROS NO PUEDEN VER (ocultar explícitamente):
+    // Ocultar Base de Datos, Inventario, Ventas y Ajustes para ambos
     var navDatabase = document.querySelector('.nav-btn[data-tab="database"]');
     if (navDatabase) navDatabase.style.display = 'none';
     
@@ -440,15 +461,8 @@ function applyRolePermissions() {
     if (posPane) posPane.classList.add('active');
   }
   
-  // Aplicar visibilidad de mesas por tipo de negocio
-  if (typeof actualizarMenuMesas === 'function') {
-    actualizarMenuMesas();
-  }
-  
-  // Verificar estado de caja al iniciar
-  if (typeof verificarEstadoCaja === 'function') {
-    setTimeout(verificarEstadoCaja, 500);
-  }
+  if (typeof actualizarMenuMesas === 'function') { actualizarMenuMesas(); }
+  if (typeof verificarEstadoCaja === 'function') { setTimeout(verificarEstadoCaja, 500); }
   
   renderAllViews();
 }

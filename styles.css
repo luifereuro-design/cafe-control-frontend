@@ -2042,3 +2042,8 @@ a i,
   margin: 0;
   font-size: 0.9rem;
 }
+
+.role-pill.mesero {
+  background-color: #3b82f6; /* Azul para diferenciar */
+  color: white;
+}
