@@ -98,7 +98,7 @@ var DEFAULT_DATABASE = {
   products: [],
   salesHistory: []
 };
-var appState = { users: [], groups: [], products: [], salesHistory: [], modificadores: [], libroContable: [] };
+var appState = { users: [], groups: [], products: [], salesHistory: [], modificadores: [], libroContable: [], mesas: [] };
 var currentUser = null;
 var currentCart = [];
 var currentCategoryFilter = 'ALL';
@@ -173,7 +173,7 @@ async function loadData() {
         if (!appState.salesHistory) appState.salesHistory = [];
         if (!appState.repartidores) appState.repartidores = [];
         if (!appState.modificadores) appState.modificadores = [];
-
+        if (!appState.mesas) appState.mesas = []; // ✅ AGREGAR ESTO
     } catch (error) {
         console.error("❌ Error cargando datos de la nube:", error);
         appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [] };
