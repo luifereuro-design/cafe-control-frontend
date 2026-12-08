@@ -14,7 +14,7 @@ const pool = new Pool({
 });
 
 // Estructura vacía estándar para nuevos clientes
-const EMPTY_STATE = { users: [], groups: [], products: [], salesHistory: [], compras: [] };
+const EMPTY_STATE = { users: [], groups: [], products: [], salesHistory: [], compras: [], mesas: [], turnos: [], meseros: [] };
 
 // 🔒 MIDDLEWARE DE SEGURIDAD
 // Valida que el workspace exista y que la API KEY sea correcta
@@ -58,8 +58,8 @@ app.get('/api/data', async (req, res) => {
     const result = await pool.query('SELECT * FROM app_state WHERE id = $1', [workspaceId]);
     
     if (result.rows.length === 0) {
-      return res.json({ users: [], groups: [], products: [], salesHistory: [], compras: [] });
-    }
+  return res.json({ users: [], groups: [], products: [], salesHistory: [], compras: [], mesas: [], turnos: [], meseros: [] });
+}
     res.json(result.rows[0].data);
   } catch (err) {
     console.error('Error al obtener datos:', err);
