@@ -78,31 +78,41 @@
     tbody.innerHTML = html;
   };
 
-  // ==========================================================================
-  // TURNOS - ABRIR MODAL
-  // ==========================================================================
-  window.abrirModalTurno = function() {
-    document.getElementById('modal-turno-titulo').innerHTML = '<i class="fa-solid fa-plus"></i> Nuevo Turno';
-    document.getElementById('turno-id').value = '';
+ // TURNOS - ABRIR MODAL NUEVO
+window.abrirModalTurno = function() {
+    // 1. ¡EL CANDADO CLAVE! Limpiamos el ID para que no diga "undefined"
+    document.getElementById('turno-id').value = ''; 
+    
+    // 2. Cambiamos el título del modal
+    var titulo = document.getElementById('modal-turno-titulo');
+    if (titulo) titulo.innerHTML = '<i class="fa-solid fa-plus"></i> Nuevo Turno';
+    
+    // 3. Limpiamos y ponemos valores por defecto
     document.getElementById('turno-nombre').value = '';
     document.getElementById('turno-desde').value = '06:00';
     document.getElementById('turno-hasta').value = '14:00';
-    document.getElementById('turno-emoji').value = '';
+    document.getElementById('turno-emoji').value = '☕';
     document.getElementById('turno-activo').checked = true;
-    document.getElementById('turno-error').style.display = 'none';
+    
+    // 4. Reseteamos los colores
+    var colorInput = document.getElementById('turno-color');
+    if (colorInput) colorInput.value = '#f59e0b'; // Color naranja por defecto
+    
+    var errorDiv = document.getElementById('turno-error');
+    if (errorDiv) errorDiv.style.display = 'none';
 
+    // 5. Actualizamos los bordes de los botones de color (para que se vea marcado el naranja)
     document.querySelectorAll('.turno-color-btn').forEach(function(btn) {
-      btn.style.border = '3px solid transparent';
+        if (btn.dataset.color === '#f59e0b') {
+            btn.style.border = '3px solid #fff';
+        } else {
+            btn.style.border = '3px solid transparent';
+        }
     });
-    var btnAmarillo = document.querySelector('.turno-color-btn[data-color="#f59e0b"]');
-    if (btnAmarillo) btnAmarillo.style.border = '3px solid #fff';
-    document.getElementById('turno-color').value = '#f59e0b';
 
+    // 6. Abrimos el modal
     openModal('modal-turno');
-    setTimeout(function() {
-      document.getElementById('turno-nombre').focus();
-    }, 200);
-  };
+};
 
   // ==========================================================================
   // TURNOS - EDITAR
@@ -141,65 +151,60 @@
   // ==========================================================================
   // TURNOS - GUARDAR
   // ==========================================================================
-  window.guardarTurno = function() {
-    var id = document.getElementById('turno-id').value;
-    var nombre = document.getElementById('turno-nombre').value.trim();
-    var desde = document.getElementById('turno-desde').value;
-    var hasta = document.getElementById('turno-hasta').value;
-    var color = document.getElementById('turno-color').value;
-    var emoji = document.getElementById('turno-emoji').value.trim();
-    var activo = document.getElementById('turno-activo').checked;
-    var errorDiv = document.getElementById('turno-error');
+  // TURNOS - GUARDAR
+window.guardarTurno = function(e) {
+  if (e) e.preventDefault();
+  
+  // 1. Obtenemos los valores
+  var id = document.getElementById('turno-id') ? document.getElementById('turno-id').value : '';
+  var nombre = document.getElementById('turno-nombre') ? document.getElementById('turno-nombre').value.trim() : '';
+  var desde = document.getElementById('turno-desde') ? document.getElementById('turno-desde').value : '';
+  var hasta = document.getElementById('turno-hasta') ? document.getElementById('turno-hasta').value : '';
+  
+  // Obtenemos el color (el que está seleccionado)
+  var color = '#f59e0b'; // Por defecto
+  var colorBtn = document.querySelector('.color-btn.active');
+  if (colorBtn) color = colorBtn.dataset.color;
+  
+  var emoji = document.getElementById('turno-emoji') ? document.getElementById('turno-emoji').value.trim() : '';
+  var activo = document.getElementById('turno-activo') ? document.getElementById('turno-activo').checked : true;
 
-    function mostrarError(msg) {
-      errorDiv.textContent = '⚠️ ' + msg;
-      errorDiv.style.display = 'block';
-    }
+  if (!nombre) { alert('El nombre del turno es obligatorio'); return; }
 
-    if (!nombre) { mostrarError('El nombre es obligatorio'); return; }
-    if (!desde || !hasta) { mostrarError('Las horas son obligatorias'); return; }
-    if (desde === hasta) { mostrarError('La hora de inicio y fin no pueden ser iguales'); return; }
-
-    var duplicado = false;
-    (appState.turnos || []).forEach(function(t) {
-      if (t.nombre.toLowerCase() === nombre.toLowerCase() && t.id !== id) duplicado = true;
-    });
-    if (duplicado) { mostrarError('Ya existe un turno con ese nombre'); return; }
-
-    errorDiv.style.display = 'none';
-
-    if (id) {
-      for (var i = 0; i < appState.turnos.length; i++) {
-        if (appState.turnos[i].id === id) {
-          appState.turnos[i].nombre = nombre;
-          appState.turnos[i].desde = desde;
-          appState.turnos[i].hasta = hasta;
-          appState.turnos[i].color = color;
-          appState.turnos[i].emoji = emoji;
-          appState.turnos[i].activo = activo;
-          appState.turnos[i].updatedAt = new Date().toISOString();
-          break;
-        }
+  // 2. LÓGICA DE GUARDADO
+  if (id && id !== 'undefined' && id !== 'null' && id !== '') {
+    // ES UNA EDICIÓN
+    for (var i = 0; i < appState.turnos.length; i++) {
+      if (appState.turnos[i].id === id) {
+        appState.turnos[i].nombre = nombre;
+        appState.turnos[i].desde = desde;
+        appState.turnos[i].hasta = hasta;
+        appState.turnos[i].color = color;
+        appState.turnos[i].emoji = emoji;
+        appState.turnos[i].activo = activo;
+        appState.turnos[i].updatedAt = new Date().toISOString();
+        break;
       }
-      console.log('✅ Turno actualizado:', nombre);
-    } else {
-      appState.turnos.push({
-        id: 'turno_' + Date.now(),
-        nombre: nombre,
-        desde: desde,
-        hasta: hasta,
-        color: color,
-        emoji: emoji,
-        activo: activo,
-        createdAt: new Date().toISOString()
-      });
-      console.log('✅ Turno creado:', nombre);
     }
+  } else {
+    // ES UN TURNO NUEVO
+    appState.turnos.push({
+      id: 'turno_' + Date.now(), // ID único generado al momento
+      nombre: nombre,
+      desde: desde,
+      hasta: hasta,
+      color: color,
+      emoji: emoji,
+      activo: activo,
+      createdAt: new Date().toISOString()
+    });
+  }
 
-    if (typeof saveData === 'function') saveData();
-    renderTablaTurnos();
-    cerrarModal('modal-turno');
-  };
+  // 3. Guardamos en la nube, cerramos el modal y refrescamos
+  if (typeof saveData === 'function') saveData();
+  if (typeof closeModal === 'function') closeModal('modal-turno'); // Asegúrate que el ID de tu modal sea este
+  renderTablaTurnos();
+};
 
   // ==========================================================================
   // TURNOS - TOGGLE
