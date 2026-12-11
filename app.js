@@ -10810,3 +10810,86 @@ setInterval(function() {
         }
     }
 }, 500); // Cada medio segundo se asegura de que el botón esté ahí
+
+// ==========================================================================
+// 🔥 SOBRESCRITURA FINAL DEFINITIVA: TABLA DE USUARIOS (Rápida y Limpia)
+// ==========================================================================
+window.renderUsersManagementTable = function() {
+    var tbody = document.getElementById('users-table-body');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    
+    if (!appState.users || appState.users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#9ca3af;">No hay usuarios registrados</td></tr>';
+        return;
+    }
+
+    appState.users.forEach(function(u) {
+        var tr = document.createElement('tr');
+        
+        // Usuario
+        var td1 = document.createElement('td');
+        td1.innerHTML = '<strong>' + u.username + '</strong>';
+        tr.appendChild(td1);
+        
+        // Nombre
+        var td2 = document.createElement('td');
+        td2.textContent = u.name;
+        tr.appendChild(td2);
+        
+        // Rol
+        var td3 = document.createElement('td');
+        var roleLabel = u.role === 'admin' ? 'Admin' : (u.role === 'mesero' ? 'Mesero' : 'Cajero');
+        td3.innerHTML = '<span class="role-pill">' + roleLabel + '</span>';
+        tr.appendChild(td3);
+        
+        // PIN
+        var td4 = document.createElement('td');
+        var pinInput = document.createElement('input');
+        pinInput.type = 'text';
+        pinInput.value = u.pin;
+        pinInput.style.cssText = 'width:70px; text-align:center; padding:6px; background:rgba(0,0,0,0.4); border:1px solid rgba(255,255,255,0.15); border-radius:6px; color:#fff;';
+        pinInput.onchange = function() { 
+            u.pin = this.value; 
+            saveData(); 
+        };
+        td4.appendChild(pinInput);
+        tr.appendChild(td4);
+        
+        // Botones (Editar / Eliminar)
+        var td5 = document.createElement('td');
+        td5.style.cssText = 'display:flex; gap:6px;';
+        
+        var btnEdit = document.createElement('button');
+        btnEdit.className = 'btn btn-secondary btn-icon';
+        btnEdit.style.cssText = 'width:30px; height:30px;';
+        btnEdit.innerHTML = '<i class="fa-solid fa-pen"></i>';
+        btnEdit.onclick = function() { editUserName(u.id); };
+        td5.appendChild(btnEdit);
+        
+        if (u.id !== 'u_admin') {
+            var btnDel = document.createElement('button');
+            btnDel.className = 'btn btn-danger btn-icon';
+            btnDel.style.cssText = 'width:30px; height:30px;';
+            btnDel.innerHTML = '<i class="fa-solid fa-trash"></i>';
+            btnDel.onclick = function() { 
+                if (confirm('¿Eliminar a ' + u.name + '?')) {
+                    appState.users = appState.users.filter(function(user) { return user.id !== u.id; });
+                    saveData();
+                    renderUsersManagementTable();
+                }
+            };
+            td5.appendChild(btnDel);
+        }
+        
+        tr.appendChild(td5);
+        tbody.appendChild(tr);
+    });
+};
+
+// Forzar que se pinte la tabla al abrir el modal de usuarios
+document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'btn-manage-users') {
+        setTimeout(renderUsersManagementTable, 100);
+    }
+});
