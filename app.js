@@ -185,6 +185,13 @@ async function loadData() {
     if (typeof renderLoginUserSelect === 'function') {
         renderLoginUserSelect();
     }
+        // 🔥 FUERZA BRUTA: Repintar mesas tras cargar, ignorando el 2app.js fantasma
+    setTimeout(function() {
+        if (typeof actualizarVistaMesas === 'function') {
+            actualizarVistaMesas();
+            console.log('✅ Mesas repintadas automáticamente tras loadData (Fix F5)');
+        }
+    }, 1000); // Espera 1 segundo a que el 2app.js haga su daño, y luego repinta
     window.dispatchEvent(new Event('datosListos'));
 }
 // ==========================================================================
