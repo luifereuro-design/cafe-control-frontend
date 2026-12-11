@@ -2104,15 +2104,13 @@
 <script src="boton-cobrar.js"></script>
 <script src="parche-contabilidad.js"></script>
 <script src="parche-clientes.js"></script>
-<!-- ESCUDO ANTI-CACHÉ: Fuerza a borrar el 2app.js fantasma -->
 <script>
-  document.addEventListener('DOMContentLoaded', function() {
-    // Busca todos los scripts cargados
+  // Elimina scripts duplicados que puedan estar en caché
+  window.addEventListener('load', function() {
     document.querySelectorAll('script').forEach(function(s) {
-      // Si alguno se llama 2app.js o 2parches.js, lo elimina
       if (s.src && (s.src.includes('2app.js') || s.src.includes('2parches.js'))) {
         console.warn('🔥 Eliminando script fantasma:', s.src);
-        s.remove(); // Lo saca del DOM
+        s.remove();
       }
     });
   });
