@@ -2098,22 +2098,11 @@
 <script src="parches-licencia.js"></script>
 <script src="parche-compras.js"></script>
 <script src="inicio.js"></script>
-<script src="limpieza-mesas.js"></script>   <!-- OJO: guión bajo -->
-<script src="limpieza-venta.js"></script>    <!-- OJO: guión bajo -->
-<script src="parche-caja.js"></script>       <!-- Solo UNA vez -->
+<script src="limpieza-mesas.js"></script>
+<script src="limpieza-venta.js"></script>
+<script src="parche-caja.js"></script>
 <script src="boton-cobrar.js"></script>
 <script src="parche-contabilidad.js"></script>
 <script src="parche-clientes.js"></script>
-<script>
-  // Elimina scripts duplicados que puedan estar en caché
-  window.addEventListener('load', function() {
-    document.querySelectorAll('script').forEach(function(s) {
-      if (s.src && (s.src.includes('2app.js') || s.src.includes('2parches.js'))) {
-        console.warn('🔥 Eliminando script fantasma:', s.src);
-        s.remove();
-      }
-    });
-  });
-</script>
 </body>
 </html>
