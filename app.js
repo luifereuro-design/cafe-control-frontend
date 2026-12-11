@@ -2362,31 +2362,33 @@ function cargarLicencia() {
 // CONTROL ESTRICTO DE LICENCIA (BLOQUEO TOTAL)
 // ==========================================================================
 function verificarEstadoLicencia() {
+  // 1. Revisamos si este equipo está conectado a una sucursal principal
   var currentWorkspace = localStorage.getItem('CAFE_CONTROL_EQUIPMENT');
   
-  // 1. Revisamos primero la licencia (por si acaso estamos vencidos)
+  // Si el workspace NO es el default y no está vacío, ES UNA SUCURSAL.
+  // Le damos acceso total, sin importar la fecha de su licencia local.
+  if (currentWorkspace && currentWorkspace !== 'default_workspace' && currentWorkspace.trim() !== '') {
+      console.log('🔗 Sucursal conectada a: ' + currentWorkspace + '. Acceso concedido por herencia.');
+      return; // Dejamos pasar al usuario
+  }
+
+  // 2. Si es la PC principal, verificamos su licencia normal
   var lic = {};
   try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) { return; }
   
+  if (!lic.fechaExpiracion) return;
+  
   var ahora = new Date();
-  var expiracion = new Date(lic.fechaExpiracion || ahora);
+  var expiracion = new Date(lic.fechaExpiracion);
   var diasRestantes = Math.ceil((expiracion - ahora) / (1000 * 60 * 60 * 24));
   
-  // 2. Si la licencia está vencida, bloqueamos SI O SI (aunque sea sucursal)
+  console.log('Licencia PC Principal: ' + diasRestantes + ' días restantes.');
+
   if (diasRestantes <= 0) {
-    console.log('🛑 Licencia vencida. Bloqueando sistema.');
     bloquearSistemaPorLicencia();
     return;
   }
 
-  // 3. Si NO está vencida, ahora sí revisamos si es sucursal para heredar licencia
-  if (currentWorkspace && currentWorkspace !== 'default_workspace') {
-      console.log('🔗 Conectado al Workspace principal (' + currentWorkspace + '). Licencia heredada.');
-      return; // Dejamos pasar
-  }
-
-  // 4. Si es PC principal y le quedan pocos días, mostramos alerta
-  console.log('Licencia PC Principal: ' + diasRestantes + ' días restantes.');
   if (diasRestantes <= 5 && diasRestantes > 0) {
     if (typeof mostrarAlertaVencimiento === 'function') {
       mostrarAlertaVencimiento(diasRestantes);
