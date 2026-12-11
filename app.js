@@ -10799,3 +10799,25 @@ window.borrarUsuarioDefinitivo = function(id, nombre) {
 };
 
 console.log("🔥 SOBRESCRITURA DEFINITIVA DE LA TABLA DE USUARIOS CARGADA.");
+
+// ==========================================================================
+// 🛡️ ESCUDO DE HIERRO: BOTÓN DE MESAS SIEMPRE VISIBLE (Anti-F5)
+// ==========================================================================
+setInterval(function() {
+    var navMesas = document.getElementById('nav-mesas');
+    var navDomicilios = document.querySelector('.nav-btn[data-tab="domicilios"]');
+    
+    // Si hay un usuario logueado y es administrador
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') {
+        
+        if (navMesas) {
+            navMesas.style.display = 'block'; // Lo forzamos a mostrarse
+            navMesas.style.visibility = 'visible';
+            navMesas.style.opacity = '1';
+        }
+        
+        if (navDomicilios) {
+            navDomicilios.style.display = 'block';
+        }
+    }
+}, 500); // Cada medio segundo se asegura de que el botón esté ahí
