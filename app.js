@@ -138,45 +138,36 @@ async function loadData() {
             method: 'GET',
             headers: { 'x-api-key': window.API_KEY }
         });
-        if (!response.ok) throw new Error('GET ' + response.status);
+        if (!response.ok) throw new Error('Error en la red');
         
         const cloud = await response.json();
         
         if (cloud && typeof cloud === 'object') {
             appState = cloud;
             
-            // 🛡️ ESCUDO DE USUARIOS: Si el backend no trae usuarios, creamos el admin por defecto
+            // Escudo para que nunca falte el admin
             if (!appState.users || appState.users.length === 0) {
-                console.warn('⚠️ Backend sin usuarios. Creando admin por defecto...');
                 appState.users = [{ id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }];
             }
             
-            // Aseguramos que todas las listas existan
+            // Asegurar que existan los arrays
             if (!appState.mesas) appState.mesas = [];
             if (!appState.meseros) appState.meseros = [];
             if (!appState.turnos) appState.turnos = [];
             if (!appState.products) appState.products = [];
             if (!appState.salesHistory) appState.salesHistory = [];
-            if (!appState.groups) appState.groups = [];
-            if (!appState.modificadores) appState.modificadores = [];
-            if (!appState.repartidores) appState.repartidores = [];
-            if (!appState.clientes) appState.clientes = [];
-
-            console.log('✅ Datos cargados. Usuarios:', appState.users.length);
+            
+            console.log('✅ Datos cargados. Usuarios:', appState.users.length, 'Mesas:', appState.mesas.length);
         }
-
     } catch (error) {
         console.error("❌ Error cargando datos:", error);
-        // Si falla la red, al menos cargamos el admin para no quedar bloqueados
         appState.users = [{ id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }];
     }
     
     // Refrescar Login
-    if (typeof renderLoginUserSelect === 'function') {
-        renderLoginUserSelect();
-    }
+    if (typeof renderLoginUserSelect === 'function') renderLoginUserSelect();
 
-    // 🔥 FORZAR REPINTADO DE TODO
+    // Forzar repintado
     setTimeout(function() {
         if (typeof actualizarVistaMesas === 'function') actualizarVistaMesas();
         if (typeof renderTablaMeseros === 'function') renderTablaMeseros();
@@ -215,29 +206,49 @@ function limpiarSesion() {
 
 async function saveData() {
     try {
-        // 1. Traer los datos actuales del backend (para no borrar lo que ya está)
+        // 1. Traer lo que hay en el backend AHORA MISMO (lo más nuevo)
         const getRes = await fetch(window.API_URL, { headers: { 'x-api-key': window.API_KEY } });
         let cloudData = {};
         if (getRes.ok) {
             cloudData = await getRes.json();
         }
 
-        // 2. FUSIÓN INTELIGENTE (El Escudo Anti-Borrado)
-        // Si el frontend tiene el array vacío, pero el backend sí tiene datos,
-        // recuperamos los del backend para no borrarlos.
-        
-        if (!appState.users || appState.users.length === 0) appState.users = cloudData.users || [];
-        if (!appState.mesas || appState.mesas.length === 0) appState.mesas = cloudData.mesas || [];
-        if (!appState.meseros || appState.meseros.length === 0) appState.meseros = cloudData.meseros || [];
-        if (!appState.turnos || appState.turnos.length === 0) appState.turnos = cloudData.turnos || [];
-        if (!appState.products || appState.products.length === 0) appState.products = cloudData.products || [];
-        if (!appState.salesHistory || appState.salesHistory.length === 0) appState.salesHistory = cloudData.salesHistory || [];
-        if (!appState.groups || appState.groups.length === 0) appState.groups = cloudData.groups || [];
-        if (!appState.modificadores || appState.modificadores.length === 0) appState.modificadores = cloudData.modificadores || [];
-        if (!appState.repartidores || appState.repartidores.length === 0) appState.repartidores = cloudData.repartidores || [];
-        if (!appState.clientes || appState.clientes.length === 0) appState.clientes = cloudData.clientes || [];
+        // 2. FUSIÓN MAESTRA: Traer del backend lo que no tengo en mi PC
+        // USUARIOS
+        if (cloudData.users && cloudData.users.length > 0) {
+            cloudData.users.forEach(function(cloudUser) {
+                var existe = appState.users.find(function(u) { return u.id === cloudUser.id; });
+                if (!existe) {
+                    appState.users.push(cloudUser); // Si la otra PC lo creó, lo traigo
+                }
+            });
+        }
 
-        // 3. Guardar el estado completo y fusionado en el backend
+        // MESAS
+        if (cloudData.mesas && cloudData.mesas.length > 0) {
+            cloudData.mesas.forEach(function(cloudMesa) {
+                var existe = appState.mesas.find(function(m) { return m.id === cloudMesa.id; });
+                if (!existe) appState.mesas.push(cloudMesa);
+            });
+        }
+
+        // MESEROS
+        if (cloudData.meseros && cloudData.meseros.length > 0) {
+            cloudData.meseros.forEach(function(cloudMesero) {
+                var existe = appState.meseros.find(function(m) { return m.id === cloudMesero.id; });
+                if (!existe) appState.meseros.push(cloudMesero);
+            });
+        }
+
+        // TURNOS
+        if (cloudData.turnos && cloudData.turnos.length > 0) {
+            cloudData.turnos.forEach(function(cloudTurno) {
+                var existe = appState.turnos.find(function(t) { return t.id === cloudTurno.id; });
+                if (!existe) appState.turnos.push(cloudTurno);
+            });
+        }
+
+        // 3. Guardar el estado final fusionado en el backend
         const response = await fetch(window.API_URL, {
             method: 'POST',
             headers: {
@@ -249,11 +260,9 @@ async function saveData() {
         
         if (!response.ok) throw new Error('POST ' + response.status);
         
-        console.log("💾 Guardado BLINDADO. Usuarios:", appState.users.length, "| Mesas:", appState.mesas.length, "| Meseros:", appState.meseros.length);
-        
-        // 4. Guardar copia local en el navegador (por si acaso)
+        console.log("💾 Guardado FUSIONADO OK. Usuarios:", appState.users.length);
         localStorage.setItem('CAFE_BACKUP_LOCAL', JSON.stringify(appState));
-
+        
         return true;
     } catch (error) {
         console.error("❌ Error guardando en la nube:", error);
