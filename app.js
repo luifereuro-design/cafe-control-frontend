@@ -2283,9 +2283,8 @@ function cargarLicencia() {
   var lic = {};
   try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) {}
   
-  // ✅ FIX: Ya NO damos 30 días automáticos. Si no hay licencia, se queda en 0.
+  // Si no hay licencia, generamos una vencida (para que pida activación)
   if (!lic.fechaExpiracion) {
-    // Si no hay licencia, generamos el equipo pero con fecha de expiración en el pasado (vencida)
     var ahora = new Date();
     var ayer = new Date(ahora.getTime() - 24 * 60 * 60 * 1000); 
     lic = { equipmentID: generarEquipmentID(), fechaActivacion: ahora.toISOString(), fechaExpiracion: ayer.toISOString() };
@@ -2295,45 +2294,67 @@ function cargarLicencia() {
   var ahora = new Date();
   var exp = new Date(lic.fechaExpiracion);
   var act = new Date(lic.fechaActivacion);
-  var dias = Math.max(0, Math.ceil((exp - ahora) / (1000 * 60 * 60 * 24)));
+  
+  // Cálculo de días (redondeado hacia arriba para evitar falsos negativos por horas)
+  var diffMs = exp - ahora;
+  var dias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+  if (dias < 0) dias = 0; // Si ya venció, que no muestre números negativos
+  
   var pct = Math.min(100, (dias / 30) * 100);
+  
+  // Setear textos básicos
   var setTxt = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt('license-equipment-id', lic.equipmentID || '--');
   setTxt('license-fecha-activacion', act.toLocaleDateString('es-MX'));
   setTxt('license-fecha-expiracion', exp.toLocaleDateString('es-MX'));
   setTxt('license-dias-restantes', dias + ' dias');
-    // ✅ FIX VISUAL: Actualizar el título, el mensaje y el texto del panel de activación
+  
+  // 🔥 LÓGICA CORREGIDA: Título y color cambian según los días
   var statusTitle = document.getElementById('license-status-title');
   var statusMsg = document.getElementById('license-status-message');
+  var statusCard = document.getElementById('license-status-card');
   
-  if (statusTitle) {
-      statusTitle.textContent = 'Licencia Activa';
-      statusTitle.style.color = '#10b981';
-  }
-  
-  if (statusMsg) {
-      if (dias > 5) {
+  if (dias > 5) {
+      if (statusTitle) {
+          statusTitle.textContent = 'Licencia Activa';
+          statusTitle.style.color = '#10b981'; // Verde
+      }
+      if (statusMsg) {
           statusMsg.textContent = 'Tu licencia está vigente. Te quedan ' + dias + ' días.';
-      } else if (dias > 0) {
-          statusMsg.textContent = '⚠️ Atención: Te quedan ' + dias + ' días de licencia. ¡Renueva pronto!';
-          statusMsg.style.color = '#f59e0b';
-      } else {
-          statusMsg.textContent = 'Licencia vencida. Ingresa un código para activar.';
-          statusMsg.style.color = '#ef4444';
+          statusMsg.style.color = '#9ca3af'; // Gris normal
       }
+      if (statusCard) statusCard.style.borderColor = '#10b981'; // Borde verde
+      
+  } else if (dias > 0) {
+      if (statusTitle) {
+          statusTitle.textContent = 'Licencia por Vencer';
+          statusTitle.style.color = '#f59e0b'; // Amarillo
+      }
+      if (statusMsg) {
+          statusMsg.textContent = '⚠️ Atención: Te quedan ' + dias + ' días de licencia. ¡Renueva pronto!';
+          statusMsg.style.color = '#f59e0b'; // Amarillo
+      }
+      if (statusCard) statusCard.style.borderColor = '#f59e0b'; // Borde amarillo
+      
+  } else {
+      if (statusTitle) {
+          statusTitle.textContent = 'Licencia Vencida';
+          statusTitle.style.color = '#ef4444'; // Rojo
+      }
+      if (statusMsg) {
+          statusMsg.textContent = 'Licencia vencida. Ingresa un código para activar.';
+          statusMsg.style.color = '#ef4444'; // Rojo
+      }
+      if (statusCard) statusCard.style.borderColor = '#ef4444'; // Borde rojo
   }
 
-  // ✅ FIX: Cambiar el texto de "renovar 30 días" por "renovar licencia"
-  var hintText = document.querySelector('#settings-licencia .form-group small, #settings-licencia label + small');
-  document.querySelectorAll('#settings-licencia small').forEach(function(el) {
-      if (el.textContent.includes('30 días')) {
-          el.textContent = 'Ingresa el código de activación para renovar tu licencia';
-      }
-  });
+  // Actualizar barra de progreso
   var bar = document.getElementById('license-progress-fill');
-  if (bar) bar.style.width = pct + '%';
+  if (bar) {
+      bar.style.width = pct + '%';
+      bar.style.backgroundColor = dias > 5 ? '#10b981' : (dias > 0 ? '#f59e0b' : '#ef4444');
+  }
 }
-
 // ==========================================================================
 // ALERTAS DE LICENCIA
 // ==========================================================================
@@ -2341,31 +2362,31 @@ function cargarLicencia() {
 // CONTROL ESTRICTO DE LICENCIA (BLOQUEO TOTAL)
 // ==========================================================================
 function verificarEstadoLicencia() {
-  // ✅ SI EL EQUIPO ESTÁ CONECTADO A UN WORKSPACE PRINCIPAL, HEREDA LA LICENCIA
   var currentWorkspace = localStorage.getItem('CAFE_CONTROL_EQUIPMENT');
   
-  if (currentWorkspace && currentWorkspace !== 'default_workspace') {
-      console.log('🔗 Conectado al Workspace principal (' + currentWorkspace + '). Licencia heredada.');
-      return; // Dejamos pasar al usuario sin bloquear
-  }
-
-  // Si es la PC principal, verificamos su licencia normal
+  // 1. Revisamos primero la licencia (por si acaso estamos vencidos)
   var lic = {};
   try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) { return; }
   
-  if (!lic.fechaExpiracion) return;
-  
   var ahora = new Date();
-  var expiracion = new Date(lic.fechaExpiracion);
+  var expiracion = new Date(lic.fechaExpiracion || ahora);
   var diasRestantes = Math.ceil((expiracion - ahora) / (1000 * 60 * 60 * 24));
   
-  console.log('Licencia: ' + diasRestantes + ' días restantes.');
-
+  // 2. Si la licencia está vencida, bloqueamos SI O SI (aunque sea sucursal)
   if (diasRestantes <= 0) {
+    console.log('🛑 Licencia vencida. Bloqueando sistema.');
     bloquearSistemaPorLicencia();
     return;
   }
 
+  // 3. Si NO está vencida, ahora sí revisamos si es sucursal para heredar licencia
+  if (currentWorkspace && currentWorkspace !== 'default_workspace') {
+      console.log('🔗 Conectado al Workspace principal (' + currentWorkspace + '). Licencia heredada.');
+      return; // Dejamos pasar
+  }
+
+  // 4. Si es PC principal y le quedan pocos días, mostramos alerta
+  console.log('Licencia PC Principal: ' + diasRestantes + ' días restantes.');
   if (diasRestantes <= 5 && diasRestantes > 0) {
     if (typeof mostrarAlertaVencimiento === 'function') {
       mostrarAlertaVencimiento(diasRestantes);
