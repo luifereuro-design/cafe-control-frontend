@@ -135,7 +135,6 @@ async function loadData() {
     console.log("⏳ Cargando datos desde Render...");
    
     try {
-        // Usamos window.API_URL y window.API_KEY para que no haya conflictos
         const response = await fetch(window.API_URL, {
             method: 'GET',
             headers: {
@@ -146,12 +145,12 @@ async function loadData() {
         
         const dataFromCloud = await response.json();
         
-        // Verificamos si la nube devolvió datos válidos
-        if (dataFromCloud && dataFromCloud.users && dataFromCloud.users.length > 0) {
+        // ✅ VERIFICAMOS SI HAY DATOS (PERO NO NOS LIMITAMOS A USUARIOS)
+        if (dataFromCloud && typeof dataFromCloud === 'object') {
             appState = dataFromCloud;
             console.log('✅ Datos cargados desde la nube.');
         } else {
-            // Si la nube está vacía (primera vez), creamos la estructura base
+            // Si la nube está vacía, creamos la estructura base
             appState = {
                 users: [
                     { id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }
@@ -160,23 +159,26 @@ async function loadData() {
                 products: [],
                 salesHistory: [],
                 repartidores: [],
-                modificadores: []
+                modificadores: [],
+                mesas: []
             };
             await saveData(); 
             console.log('✅ Base de datos en la nube estaba vacía. Admin creado.');
         }
         
-        // Asegurar que todas las listas existan para evitar errores en la interfaz
+        // ✅ AQUÍ ESTÁ LA MAGIA: ASEGURAMOS QUE TODAS LAS LISTAS EXISTAN
         if (!appState.users) appState.users = [];
         if (!appState.groups) appState.groups = [];
         if (!appState.products) appState.products = [];
         if (!appState.salesHistory) appState.salesHistory = [];
         if (!appState.repartidores) appState.repartidores = [];
         if (!appState.modificadores) appState.modificadores = [];
-        if (!appState.mesas) appState.mesas = []; // ✅ AGREGAR ESTO
+        if (!appState.mesas) appState.mesas = []; // <--- AGREGADO
+        if (!appState.turnos) appState.turnos = []; // <--- AGREGADO
+
     } catch (error) {
         console.error("❌ Error cargando datos de la nube:", error);
-        appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [] };
+        appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [], turnos: [] };
     }
     
     // Refrescar el login con los usuarios de la nube
@@ -185,7 +187,6 @@ async function loadData() {
     }
     window.dispatchEvent(new Event('datosListos'));
 }
-
 // ==========================================================================
 // FUNCIONES DE SESIÓN (RECUPERADAS)
 // ==========================================================================
