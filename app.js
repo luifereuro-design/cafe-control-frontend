@@ -143,23 +143,32 @@ async function loadData() {
         
         const dataFromCloud = await response.json();
         
-        // 🛡️ ESCUDO: Si el backend trae mesas, las cargamos. Si trae vacío, no tocamos lo que hay.
         if (dataFromCloud && typeof dataFromCloud === 'object') {
-            // Si el backend tiene mesas, o no tenemos mesas locales, cargamos todo
-            if ((dataFromCloud.mesas && dataFromCloud.mesas.length > 0) || !appState.mesas || appState.mesas.length === 0) {
-                appState = dataFromCloud;
-                console.log('✅ Datos cargados desde la nube. Mesas:', appState.mesas ? appState.mesas.length : 0);
+            // 1. SIEMPRE actualizamos los usuarios y datos críticos
+            appState.users = dataFromCloud.users || appState.users || [];
+            appState.groups = dataFromCloud.groups || appState.groups || [];
+            appState.products = dataFromCloud.products || appState.products || [];
+            appState.salesHistory = dataFromCloud.salesHistory || appState.salesHistory || [];
+            appState.modificadores = dataFromCloud.modificadores || appState.modificadores || [];
+            
+            // 2. Para las mesas: solo actualizamos si el backend tiene mesas O si nosotros no tenemos ninguna
+            if (dataFromCloud.mesas && dataFromCloud.mesas.length > 0) {
+                appState.mesas = dataFromCloud.mesas;
+                console.log('✅ Mesas cargadas del backend:', appState.mesas.length);
+            } else if (!appState.mesas || appState.mesas.length === 0) {
+                appState.mesas = [];
+                console.log('⚠️ No hay mesas en el backend ni en local.');
             } else {
                 console.warn('🛡️ El backend trajo mesas vacías, pero tenemos mesas locales. Manteniendo las locales.');
-                // Solo actualizamos los usuarios y el resto, pero no las mesas
-                appState.users = dataFromCloud.users || appState.users;
-                appState.products = dataFromCloud.products || appState.products;
-                appState.salesHistory = dataFromCloud.salesHistory || appState.salesHistory;
-                // ... (puedes agregar más campos si quieres)
             }
+            
+            console.log('✅ Datos cargados desde la nube.');
         } else {
             // Si la nube está vacía, creamos la estructura base
-            appState = { users: [{ id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [] };
+            appState = { 
+                users: [{ id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }], 
+                groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [] 
+            };
             await saveData(); 
             console.log('✅ Base de datos en la nube estaba vacía. Admin creado.');
         }
@@ -171,7 +180,7 @@ async function loadData() {
         if (!appState.salesHistory) appState.salesHistory = [];
         if (!appState.repartidores) appState.repartidores = [];
         if (!appState.modificadores) appState.modificadores = [];
-        if (!appState.mesas) appState.mesas = []; // <--- AQUÍ SE BORRAN
+        if (!appState.mesas) appState.mesas = [];
 
     } catch (error) {
         console.error("❌ Error cargando datos de la nube:", error);
@@ -182,6 +191,14 @@ async function loadData() {
     if (typeof renderLoginUserSelect === 'function') {
         renderLoginUserSelect();
     }
+    
+    // 🔥 FORZAR REPINTADO DE MESAS (el fix que ya teníamos)
+    setTimeout(function() {
+        if (typeof actualizarVistaMesas === 'function') {
+            actualizarVistaMesas();
+        }
+    }, 1000);
+
     window.dispatchEvent(new Event('datosListos'));
 }
 // ==========================================================================
