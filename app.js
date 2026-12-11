@@ -2201,13 +2201,15 @@ function initConfiguracion() {
       var lic = {};
       try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) {}
       
-      var ahora = new Date();
-      var expActual = lic.fechaExpiracion ? new Date(lic.fechaExpiracion) : ahora;
-      var base = expActual > ahora ? expActual : ahora;
-      
-      var nueva = new Date(base.getTime() + diasASumar * 24 * 60 * 60 * 1000);
-      
-      lic.fechaExpiracion = nueva.toISOString();
+         var ahora = new Date();
+         var esPrueba = codigoLimpio.endsWith('P');
+         var diasASumar = esPrueba ? 15 : 30;
+
+         // 🔥 EL FIX: Forzamos a que la nueva fecha sea HOY + los días que toquen
+         var nueva = new Date();
+         nueva.setDate(nueva.getDate() + diasASumar); 
+         lic.fechaExpiracion = nueva.toISOString();
+         lic.fechaActivacion = ahora.toISOString(); // Actualizamos a HOY
       if (!lic.fechaActivacion) lic.fechaActivacion = ahora.toISOString();
       if (!lic.equipmentID) lic.equipmentID = generarEquipmentID();
       
@@ -2283,7 +2285,7 @@ function cargarLicencia() {
   var lic = {};
   try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) {}
   
-  // Si no hay licencia, generamos una vencida (para que pida activación)
+  // Si no hay licencia, generamos una vencida
   if (!lic.fechaExpiracion) {
     var ahora = new Date();
     var ayer = new Date(ahora.getTime() - 24 * 60 * 60 * 1000); 
@@ -2293,62 +2295,40 @@ function cargarLicencia() {
   
   var ahora = new Date();
   var exp = new Date(lic.fechaExpiracion);
-  var act = new Date(lic.fechaActivacion);
+  var act = new Date(lic.fechaActivacion || ahora);
   
-  // Cálculo de días (redondeado hacia arriba para evitar falsos negativos por horas)
-  var diffMs = exp - ahora;
+  // Cálculo de días exacto (ignorando horas para evitar falsos negativos)
+  var diffMs = exp.getTime() - ahora.getTime();
   var dias = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-  if (dias < 0) dias = 0; // Si ya venció, que no muestre números negativos
+  if (dias < 0) dias = 0; 
   
   var pct = Math.min(100, (dias / 30) * 100);
   
-  // Setear textos básicos
   var setTxt = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt('license-equipment-id', lic.equipmentID || '--');
   setTxt('license-fecha-activacion', act.toLocaleDateString('es-MX'));
   setTxt('license-fecha-expiracion', exp.toLocaleDateString('es-MX'));
   setTxt('license-dias-restantes', dias + ' dias');
   
-  // 🔥 LÓGICA CORREGIDA: Título y color cambian según los días
+  // 🛡️ FIX VISUAL: Título, color y borde según los días reales
   var statusTitle = document.getElementById('license-status-title');
   var statusMsg = document.getElementById('license-status-message');
   var statusCard = document.getElementById('license-status-card');
   
   if (dias > 5) {
-      if (statusTitle) {
-          statusTitle.textContent = 'Licencia Activa';
-          statusTitle.style.color = '#10b981'; // Verde
-      }
-      if (statusMsg) {
-          statusMsg.textContent = 'Tu licencia está vigente. Te quedan ' + dias + ' días.';
-          statusMsg.style.color = '#9ca3af'; // Gris normal
-      }
-      if (statusCard) statusCard.style.borderColor = '#10b981'; // Borde verde
-      
+      if (statusTitle) { statusTitle.textContent = 'Licencia Activa'; statusTitle.style.color = '#10b981'; }
+      if (statusMsg) { statusMsg.textContent = 'Tu licencia está vigente. Te quedan ' + dias + ' días.'; statusMsg.style.color = '#9ca3af'; }
+      if (statusCard) statusCard.style.borderColor = '#10b981';
   } else if (dias > 0) {
-      if (statusTitle) {
-          statusTitle.textContent = 'Licencia por Vencer';
-          statusTitle.style.color = '#f59e0b'; // Amarillo
-      }
-      if (statusMsg) {
-          statusMsg.textContent = '⚠️ Atención: Te quedan ' + dias + ' días de licencia. ¡Renueva pronto!';
-          statusMsg.style.color = '#f59e0b'; // Amarillo
-      }
-      if (statusCard) statusCard.style.borderColor = '#f59e0b'; // Borde amarillo
-      
+      if (statusTitle) { statusTitle.textContent = 'Licencia por Vencer'; statusTitle.style.color = '#f59e0b'; }
+      if (statusMsg) { statusMsg.textContent = '⚠️ Atención: Te quedan ' + dias + ' días de licencia. ¡Renueva pronto!'; statusMsg.style.color = '#f59e0b'; }
+      if (statusCard) statusCard.style.borderColor = '#f59e0b';
   } else {
-      if (statusTitle) {
-          statusTitle.textContent = 'Licencia Vencida';
-          statusTitle.style.color = '#ef4444'; // Rojo
-      }
-      if (statusMsg) {
-          statusMsg.textContent = 'Licencia vencida. Ingresa un código para activar.';
-          statusMsg.style.color = '#ef4444'; // Rojo
-      }
-      if (statusCard) statusCard.style.borderColor = '#ef4444'; // Borde rojo
+      if (statusTitle) { statusTitle.textContent = 'Licencia Vencida'; statusTitle.style.color = '#ef4444'; }
+      if (statusMsg) { statusMsg.textContent = 'Licencia vencida. Ingresa un código para activar.'; statusMsg.style.color = '#ef4444'; }
+      if (statusCard) statusCard.style.borderColor = '#ef4444';
   }
 
-  // Actualizar barra de progreso
   var bar = document.getElementById('license-progress-fill');
   if (bar) {
       bar.style.width = pct + '%';
@@ -2488,15 +2468,16 @@ function activarDesdeBloqueo() {
   var lic = {};
   try { lic = JSON.parse(localStorage.getItem('CAFE_CONTROL_LICENSE') || '{}'); } catch (e) {}
   
-  var ahora = new Date();
-  var expActual = lic.fechaExpiracion ? new Date(lic.fechaExpiracion) : ahora;
-  var base = expActual > ahora ? expActual : ahora;
-  
+    var ahora = new Date();
   var esPrueba = codigoLimpio.endsWith('P');
   var diasASumar = esPrueba ? 15 : 30;
 
-  var nueva = new Date(base.getTime() + diasASumar * 24 * 60 * 60 * 1000); 
+  // 🔥 EL FIX: Forzamos a que la nueva fecha sea HOY + los días que toquen
+  var nueva = new Date();
+  nueva.setDate(nueva.getDate() + diasASumar); 
+  
   lic.fechaExpiracion = nueva.toISOString();
+  lic.fechaActivacion = ahora.toISOString(); // Actualizamos a HOY
   if (!lic.fechaActivacion) lic.fechaActivacion = ahora.toISOString();
   if (!lic.equipmentID) lic.equipmentID = generarEquipmentID();
   
