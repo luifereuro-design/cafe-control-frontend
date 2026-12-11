@@ -137,61 +137,51 @@ async function loadData() {
     try {
         const response = await fetch(window.API_URL, {
             method: 'GET',
-            headers: {
-                'x-api-key': window.API_KEY
-            }
+            headers: { 'x-api-key': window.API_KEY }
         });
         if (!response.ok) throw new Error('Error en la red');
         
         const dataFromCloud = await response.json();
         
-        // ✅ VERIFICAMOS SI HAY DATOS (PERO NO NOS LIMITAMOS A USUARIOS)
+        // 🛡️ ESCUDO: Si el backend trae mesas, las cargamos. Si trae vacío, no tocamos lo que hay.
         if (dataFromCloud && typeof dataFromCloud === 'object') {
-            appState = dataFromCloud;
-            console.log('✅ Datos cargados desde la nube.');
+            // Si el backend tiene mesas, o no tenemos mesas locales, cargamos todo
+            if ((dataFromCloud.mesas && dataFromCloud.mesas.length > 0) || !appState.mesas || appState.mesas.length === 0) {
+                appState = dataFromCloud;
+                console.log('✅ Datos cargados desde la nube. Mesas:', appState.mesas ? appState.mesas.length : 0);
+            } else {
+                console.warn('🛡️ El backend trajo mesas vacías, pero tenemos mesas locales. Manteniendo las locales.');
+                // Solo actualizamos los usuarios y el resto, pero no las mesas
+                appState.users = dataFromCloud.users || appState.users;
+                appState.products = dataFromCloud.products || appState.products;
+                appState.salesHistory = dataFromCloud.salesHistory || appState.salesHistory;
+                // ... (puedes agregar más campos si quieres)
+            }
         } else {
             // Si la nube está vacía, creamos la estructura base
-            appState = {
-                users: [
-                    { id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }
-                ],
-                groups: [],
-                products: [],
-                salesHistory: [],
-                repartidores: [],
-                modificadores: [],
-                mesas: []
-            };
+            appState = { users: [{ id: 'u_admin', username: 'admin', name: 'Administrador Principal', pin: '1234', role: 'admin' }], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [] };
             await saveData(); 
             console.log('✅ Base de datos en la nube estaba vacía. Admin creado.');
         }
         
-        // ✅ AQUÍ ESTÁ LA MAGIA: ASEGURAMOS QUE TODAS LAS LISTAS EXISTAN
+        // Aseguramos que todas las listas existan
         if (!appState.users) appState.users = [];
         if (!appState.groups) appState.groups = [];
         if (!appState.products) appState.products = [];
         if (!appState.salesHistory) appState.salesHistory = [];
         if (!appState.repartidores) appState.repartidores = [];
         if (!appState.modificadores) appState.modificadores = [];
-        if (!appState.mesas) appState.mesas = []; // <--- AGREGADO
-        if (!appState.turnos) appState.turnos = []; // <--- AGREGADO
+        if (!appState.mesas) appState.mesas = []; // <--- AQUÍ SE BORRAN
 
     } catch (error) {
         console.error("❌ Error cargando datos de la nube:", error);
-        appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [], turnos: [] };
+        appState = { users: [], groups: [], products: [], salesHistory: [], repartidores: [], modificadores: [], mesas: [] };
     }
     
     // Refrescar el login con los usuarios de la nube
     if (typeof renderLoginUserSelect === 'function') {
         renderLoginUserSelect();
     }
-        // 🔥 FUERZA BRUTA: Repintar mesas tras cargar, ignorando el 2app.js fantasma
-    setTimeout(function() {
-        if (typeof actualizarVistaMesas === 'function') {
-            actualizarVistaMesas();
-            console.log('✅ Mesas repintadas automáticamente tras loadData (Fix F5)');
-        }
-    }, 1000); // Espera 1 segundo a que el 2app.js haga su daño, y luego repinta
     window.dispatchEvent(new Event('datosListos'));
 }
 // ==========================================================================
@@ -225,39 +215,43 @@ function limpiarSesion() {
 
 async function saveData() {
     try {
-        // 1. Traer datos de la nube para fusión segura
-        const getRes = await fetch(window.API_URL);
-        if (getRes.ok) {
-            const latestData = await getRes.json();
-            if (latestData && latestData.users) {
-                const cloudUsers = latestData.users;
-                const localUsers = appState.users || [];
-                
-                cloudUsers.forEach(function(cloudUser) {
-                    const existe = localUsers.find(function(localUser) {
-                        return localUser.id === cloudUser.id;
-                    });
-                    if (!existe) {
-                        localUsers.push(cloudUser);
+        // 🛡️ ESCUDO ANTI-BORRADO: Si las mesas están vacías, no las borres del backend
+        if (appState.mesas && appState.mesas.length === 0) {
+            try {
+                const res = await fetch(window.API_URL, { headers: { 'x-api-key': window.API_KEY } });
+                if (res.ok) {
+                    const cloud = await res.json();
+                    if (cloud.mesas && cloud.mesas.length > 0) {
+                        console.warn('🛡️ ESCUDO: Evitando borrar mesas del backend. Manteniendo las existentes.');
+                        appState.mesas = cloud.mesas; // Recupera las mesas del backend
                     }
-                });
-                appState.users = localUsers; 
+                }
+            } catch (e) {
+                console.warn('Error al verificar mesas en backend, guardando de todas formas...', e);
             }
         }
 
-        // 2. Guardar SIEMPRE el estado actual en la nube
         const response = await fetch(window.API_URL, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': window.API_KEY
+            },
             body: JSON.stringify(appState)
         });
-        
-        if (!response.ok) throw new Error('Error al guardar');
-        console.log("💾 Datos guardados en la nube correctamente.");
-        
+
+        if (!response.ok) {
+            const txt = await response.text();
+            throw new Error('POST ' + response.status + ' - ' + txt);
+        }
+
+        console.log("💾 Guardado OK. mesas:", (appState.mesas || []).length);
+        return true;
+
     } catch (error) {
         console.error("❌ Error guardando en la nube:", error);
-        alert("⚠️ No se pudieron guardar los cambios en el servidor. Revisa tu conexión.");
+        alert("⚠️ No se guardaron los cambios: " + error.message);
+        return false;
     }
 }
 // ==========================================================================
