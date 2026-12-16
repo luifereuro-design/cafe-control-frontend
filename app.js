@@ -10885,3 +10885,43 @@ document.addEventListener('click', function(e) {
         setTimeout(renderUsersManagementTable, 100);
     }
 });
+
+// ==========================================================================
+// 🔥 SOBRESCRITURA FINAL: MODAL DE APERTURA DE CAJA (A prueba de parches)
+// ==========================================================================
+window.abrirModalAperturaCaja = function() {
+    // Si ya hay una caja abierta, avisar
+    if (typeof turnoActual !== 'undefined' && turnoActual) {
+        alert('Ya hay una caja abierta.');
+        return;
+    }
+    
+    // 🔥 FORZAR QUE EL MODAL SE MUESTRE (quitar display: none)
+    var modal = document.getElementById('modal-apertura-caja');
+    if (modal) {
+        modal.style.display = 'flex';   // ← La clave: forzar display
+        modal.classList.add('active');
+    }
+    
+    // Poner el nombre del cajero
+    var cajeroEl = document.getElementById('caja-cajero-apertura');
+    if (cajeroEl && typeof currentUser !== 'undefined' && currentUser) {
+        cajeroEl.value = currentUser.name || currentUser.username || 'Cajero';
+    }
+    
+    // Fecha de apertura
+    var fechaEl = document.getElementById('caja-fecha-apertura');
+    if (fechaEl) {
+        fechaEl.textContent = new Date().toLocaleString('es-MX');
+    }
+    
+    // Monto inicial a 0
+    var montoEl = document.getElementById('caja-monto-inicial');
+    if (montoEl) montoEl.value = '0';
+    
+    // Observaciones vacías
+    var obsEl = document.getElementById('caja-obs-apertura');
+    if (obsEl) obsEl.value = '';
+    
+    console.log('✅ Modal de apertura de caja abierto (forzado)');
+};
